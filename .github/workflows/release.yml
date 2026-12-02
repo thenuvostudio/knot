@@ -1,0 +1,88 @@
+# Builds Knot for macOS, Windows and Linux and publishes a GitHub release.
+# Start it by pushing a version tag:  git tag v0.1.1 && git push origin v0.1.1
+# (or run it by hand from the Actions tab).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest       # one universal app for Apple silicon + Intel
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: ''
+          - platform: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux build libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: Knot ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseBody: Download the file for your computer below. See the README for install notes.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+
+  # Add copies with fixed names, so the README's download links always point at the newest build,
+  # then publish the release.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the release
+        id: rel
+        run: |
+          tag=$(gh release list --limit 20 --json tagName,isDraft --jq '[.[] | select(.isDraft)][0].tagName')
+          if [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Add fixed-name downloads
+        run: |
+          mkdir dl && cd dl
+          gh release download "${{ steps.rel.outputs.tag }}" -p '*.dmg' -p '*-setup.exe' -p '*.AppImage' -p '*.deb'
+          ls -l
+          cp *.dmg        Knot-mac.dmg
+          cp *-setup.exe  Knot-windows-setup.exe
+          cp *.AppImage   Knot-linux.AppImage
+          cp *.deb        Knot-linux.deb
+          gh release upload "${{ steps.rel.outputs.tag }}" Knot-mac.dmg Knot-windows-setup.exe Knot-linux.AppImage Knot-linux.deb --clobber
+      - name: Publish
+        run: gh release edit "${{ steps.rel.outputs.tag }}" --draft=false --latest
