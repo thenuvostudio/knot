@@ -4,6 +4,7 @@
 //!   <vault>/<Page title>.md       one file per star/page (YAML front matter + Markdown body)
 //!   <vault>/.knot/sky.json        tags, knots, background and other sky settings
 //!   <vault>/.knot/trash/          deleted pages are moved here, never erased
+//!   <vault>/attachments/          whiteboards (`*.excalidraw`, also opens in excalidraw.com / Obsidian)
 //!
 //! The chosen folder is remembered in `<app data dir>/config.json`. Every file command works
 //! only inside that folder and only on plain `*.md` names, so the front end can't touch
@@ -199,6 +200,40 @@ fn write_sky(app: AppHandle, content: String) -> Result<(), String> {
     write_atomic(&knot_dir(&v)?.join("sky.json"), &content)
 }
 
+/* ---------------- attachments (whiteboards) ---------------- */
+
+/// Only plain whiteboard file names like `wb-abc123.excalidraw` are allowed.
+fn attachment_name(name: &str) -> Result<&str, String> {
+    let ok = !name.is_empty()
+        && !name.starts_with('.')
+        && name.to_lowercase().ends_with(".excalidraw")
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        && !name.contains("..");
+    if ok { Ok(name) } else { Err(format!("not a valid attachment name: {name:?}")) }
+}
+
+fn attachments_dir(vault: &Path) -> Result<PathBuf, String> {
+    let d = vault.join("attachments");
+    fs::create_dir_all(&d).map_err(|e| format!("could not create {}: {e}", d.display()))?;
+    Ok(d)
+}
+
+#[tauri::command]
+fn read_attachment(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    let v = vault(&app)?;
+    let p = v.join("attachments").join(attachment_name(&name)?);
+    if !p.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(&p).map(Some).map_err(|e| format!("could not read {name}: {e}"))
+}
+
+#[tauri::command]
+fn write_attachment(app: AppHandle, name: String, content: String) -> Result<(), String> {
+    let v = vault(&app)?;
+    write_atomic(&attachments_dir(&v)?.join(attachment_name(&name)?), &content)
+}
+
 /* ---------------- legacy single-file library ---------------- */
 
 #[tauri::command]
@@ -224,6 +259,8 @@ pub fn run() {
             rename_page,
             trash_page,
             write_sky,
+            read_attachment,
+            write_attachment,
             load_library
         ])
         .run(tauri::generate_context!())
@@ -240,6 +277,14 @@ mod tests {
         assert!(page_name("notes.MD").is_ok());
         for bad in ["", ".hidden.md", "../x.md", "a/b.md", "a\\b.md", "x.txt", "..md"] {
             assert!(page_name(bad).is_err(), "{bad} should be rejected");
+        }
+    }
+
+    #[test]
+    fn attachment_names_are_restricted() {
+        assert!(attachment_name("wb-k3x9.excalidraw").is_ok());
+        for bad in ["", ".x.excalidraw", "../wb.excalidraw", "a/b.excalidraw", "wb.md", "wb x.excalidraw", "wb..excalidraw"] {
+            assert!(attachment_name(bad).is_err(), "{bad} should be rejected");
         }
     }
 

@@ -194,3 +194,47 @@
 .star:not(.moving){transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1)}
 #knots line{transition:x1 .5s cubic-bezier(.2,.8,.2,1),y1 .5s cubic-bezier(.2,.8,.2,1),x2 .5s cubic-bezier(.2,.8,.2,1),y2 .5s cubic-bezier(.2,.8,.2,1)}
 #knots.dragging line{transition:none}
+
+/* endless sky: grab to pan */
+#sky.panning,#sky.panning *{cursor:grabbing !important}
+#world{overflow:visible}
+
+/* ---------- star page typography: one left edge, one body size (16px), one line spacing (1.7) ----------
+   Checked by tests/page-layout.spec.ts. */
+.drawer .ed{margin:0 -14px}
+.drawer .ed.lore{font:italic 16px/1.7 var(--serif);border-left-width:1px;border-radius:0 14px 14px 0;box-shadow:inset 3px 0 0 -1px var(--c)}
+.drawer .ed.sum{font:16px/1.7 var(--serif)}
+.knot-editor .bn-inline-content{line-height:1.7}
+.knot-editor .bn-block-content[data-content-type=heading] .bn-inline-content{line-height:1.35}
+/* full page: centre a 760px column with padding, so the text boxes keep the negative margins that line them up */
+.drawer.full .dbody{padding-left:max(26px,calc((100% - 760px) / 2));padding-right:max(26px,calc((100% - 760px) / 2))}
+.drawer.full .dbody>*{max-width:none;margin-left:0;margin-right:0}
+.drawer.full .dbody>.ed{margin-left:-14px;margin-right:-14px}
+.drawer.full .dbody>.knot-editor{margin:0 -14px 0 -54px}
+
+/* ---------- code blocks: dark card, language picker, Shiki colours ---------- */
+.knot-editor .bn-block-content[data-content-type=codeBlock]{position:relative;background:rgba(0,0,0,.4);border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge);margin:6px 0}
+.knot-editor .bn-block-content[data-content-type=codeBlock] pre{background:transparent !important;padding:14px 16px;font:13.5px/1.65 var(--mono)}
+.knot-editor .bn-block-content[data-content-type=codeBlock] select{position:absolute;top:8px;right:10px;background:rgba(255,255,255,.08);color:var(--fg-2);border:0;border-radius:8px;font:12px var(--sans);padding:3px 6px;opacity:.7}
+.knot-editor .bn-block-content[data-content-type=codeBlock]:hover select{opacity:1}
+
+/* ---------- whiteboard block ---------- */
+.wb{width:100%;margin:6px 0}
+.wb-preview{display:block;width:100%;min-height:140px;max-height:420px;overflow:hidden;padding:14px;border:0;border-radius:14px;background:#0b0d18;box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;transition:box-shadow .15s}
+.wb-preview:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.wb-svg{display:block}
+.wb-svg svg{display:block;width:100%;height:auto;max-height:390px}
+.wb-empty{display:grid;place-items:center;min-height:112px;color:var(--fg-3);font-size:14px}
+.wb-caption{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--fg-3)}
+.wb-open{border:0;background:none;color:var(--fg-2);font-size:12px;padding:2px 6px;border-radius:6px}
+.wb-open:hover{background:rgba(255,255,255,.1);color:#fff}
+.wb-menu-ico{font-size:16px}
+.wb-editor{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:#0b0d18}
+.wb-loading{display:grid;place-items:center;color:var(--fg-2)}
+.wb-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(20,16,30,.9)}
+.wb-name{flex:0 1 320px;min-width:0;background:none;border:1px solid transparent;border-radius:8px;color:#fff;font:700 16px var(--sans);padding:4px 8px;outline:none}
+.wb-name:hover{border-color:var(--edge)}
+.wb-name:focus{border-color:rgba(255,255,255,.5)}
+.wb-hint{flex:1;font-size:12px;color:var(--fg-3)}
+.wb-canvas{flex:1;min-height:0;position:relative}
+.wb-canvas .excalidraw{--color-primary:#9cc4ff}

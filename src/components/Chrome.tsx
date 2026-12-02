@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useKnot } from '../store';
 import { skyApi } from '../lib/sky';
+import { fitAll, zoomBy } from '../lib/view';
 import { CLASS } from '../data/constants';
 import { Icon } from './Icon';
 
@@ -21,8 +22,7 @@ export function TopBar() {
 }
 
 export function Toolbox() {
-  const { mode, panelOpen, activeTags, zoom, set } = useKnot();
-  const setZoom = (z: number) => set('zoom', Math.max(0.6, Math.min(1.8, z)));
+  const { mode, panelOpen, activeTags, set } = useKnot();
   return (
     <nav className="toolbox" aria-label="Tools">
       <button className={`bare tip ${mode === 'select' ? 'on' : ''}`} data-tip="Select & move · V" aria-label="Select and move" onClick={() => set('mode', 'select')}><Icon name="select" /></button>
@@ -32,9 +32,9 @@ export function Toolbox() {
         <Icon name="filter" />{activeTags.length > 0 && <span className="badge-dot" />}
       </button>
       <span className="div" />
-      <button className="bare tip" data-tip="Zoom in · +" aria-label="Zoom in" onClick={() => setZoom(zoom + 0.15)}><Icon name="zoomin" /></button>
-      <button className="bare tip" data-tip="Zoom out · −" aria-label="Zoom out" onClick={() => setZoom(zoom - 0.15)}><Icon name="zoomout" /></button>
-      <button className="bare tip" data-tip="Fit to sky · 0" aria-label="Fit to sky" onClick={() => setZoom(1)}><Icon name="fit" /></button>
+      <button className="bare tip" data-tip="Zoom in · +" aria-label="Zoom in" onClick={() => zoomBy(1.25)}><Icon name="zoomin" /></button>
+      <button className="bare tip" data-tip="Zoom out · −" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}><Icon name="zoomout" /></button>
+      <button className="bare tip" data-tip="Fit all stars · 0" aria-label="Fit all stars" onClick={() => fitAll()}><Icon name="fit" /></button>
     </nav>
   );
 }

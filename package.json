@@ -7,12 +7,17 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:ui": "playwright test",
+    "predev": "node scripts/copy-excalidraw-fonts.mjs",
+    "prebuild": "node scripts/copy-excalidraw-fonts.mjs"
   },
   "dependencies": {
+    "@blocknote/code-block": "^0.57.0",
     "@blocknote/core": "^0.57.0",
     "@blocknote/mantine": "^0.57.0",
     "@blocknote/react": "^0.57.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@mantine/core": "^9.8.3",
     "@mantine/hooks": "^9.8.3",
     "@tauri-apps/api": "^2",
@@ -24,6 +29,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tauri-apps/cli": "^2",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",

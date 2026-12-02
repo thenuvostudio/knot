@@ -82,9 +82,8 @@ export function Drawer() {
             <div className="prow"><div className="pk"><Icon name="knot" />Knots</div><div className="pv">
               {k.map(id => {
                 const untie = () => {
-                  const kept = useKnot.getState().untie(p.id, id);
-                  const name = id === BRAIN ? 'Your Brain' : pages.find(x => x.id === id)?.star;
-                  showToast(kept.length ? `Untied ${name}. ${kept.map(x => pages.find(q => q.id === x)?.star).join(', ')} stays knotted to Your Brain` : `Untied ${name}`);
+                  useKnot.getState().untie(p.id, id);
+                  showToast(`Untied ${id === BRAIN ? 'Your Brain' : pages.find(x => x.id === id)?.star}`);
                 };
                 if (id === BRAIN) return (
                   <span key={id} className="knotchip brainchip"><i />Your Brain<button className="x" aria-label="Untie Your Brain" onClick={untie}>×</button></span>);

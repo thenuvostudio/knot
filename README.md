@@ -12,6 +12,16 @@ npm run dev            # front end only, in a browser (saves to localStorage ins
 npm run tauri build    # release build (.app / .dmg on macOS)
 ```
 
+## Tests
+
+```bash
+npm run test:ui                 # Playwright, using your installed Chrome (starts `npm run dev` if needed)
+cd src-tauri && cargo test      # Rust: file-name safety, atomic writes
+```
+
+- `tests/page-layout.spec.ts`: star page text shares one left edge, one size (16px) and line spacing (1.7), even section gaps (side panel and full page)
+- `tests/editor-blocks.spec.ts`: code block syntax colours; whiteboard add → draw → save → preview; Markdown round trip
+
 ## Where things are
 
 | Path | What |
@@ -24,7 +34,8 @@ npm run tauri build    # release build (.app / .dmg on macOS)
 | `src/components/TagRuler.tsx` | Endless tag ruler at the bottom |
 | `src/components/HoverCard.tsx` | Star hover dialog |
 | `src/components/Drawer.tsx` | Star page drawer (resizable, full page) |
-| `src/components/PageEditor.tsx` | BlockNote editor: `/` blocks, drag handles, `[[` star links |
+| `src/components/PageEditor.tsx` | BlockNote editor: `/` blocks (incl. Whiteboard), code colours, drag handles, `[[` star links |
+| `src/components/Whiteboard*.tsx` | Whiteboard block (Excalidraw): preview in the page, full-screen drawing, saved to `attachments/*.excalidraw` |
 | `src/components/Modals.tsx` | Name this star, New tag, Settings (backgrounds), Delete, menus |
 | `src/styles/` | `knot.css` (shared design tokens/components), `app.css` (layout, editor theme) |
 | `design-preview/` | The original HTML design previews (open `knot-dashboard.html`) |

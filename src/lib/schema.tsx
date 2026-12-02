@@ -1,4 +1,6 @@
-import { BlockNoteSchema, defaultInlineContentSpecs } from '@blocknote/core';
+import { BlockNoteSchema, createCodeBlockSpec, defaultBlockSpecs, defaultInlineContentSpecs } from '@blocknote/core';
+import { codeBlockOptions } from '@blocknote/code-block';
+import { Whiteboard } from '../components/Whiteboard';
 import { createReactInlineContentSpec } from '@blocknote/react';
 import { useKnot } from '../store';
 import { CLASS } from '../data/constants';
@@ -21,4 +23,11 @@ export const StarLink = createReactInlineContentSpec(
   },
 );
 
-export const schema = BlockNoteSchema.create({ inlineContentSpecs: { ...defaultInlineContentSpecs, starLink: StarLink } });
+export const schema = BlockNoteSchema.create({
+  blockSpecs: {
+    ...defaultBlockSpecs,
+    codeBlock: createCodeBlockSpec({ ...codeBlockOptions, defaultLanguage: 'typescript' }),   // language picker + syntax colours
+    whiteboard: Whiteboard(),
+  },
+  inlineContentSpecs: { ...defaultInlineContentSpecs, starLink: StarLink },
+});

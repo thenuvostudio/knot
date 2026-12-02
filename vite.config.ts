@@ -8,6 +8,9 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
+  // pre-bundle the big editor add-ons so the first whiteboard / code block doesn't stall or reload the page
+  optimizeDeps: { include: ['@excalidraw/excalidraw', '@blocknote/code-block'] },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

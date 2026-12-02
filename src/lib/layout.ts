@@ -3,14 +3,15 @@ import { BRAIN } from './knots';
 
 /*
  * Sky layout rule: Your Brain is the centre, and distance follows the knots.
- *   • Stars knotted straight to Your Brain sit on an inner ring around it.
+ *   • Stars knotted straight to Your Brain keep a little space around it (they can go as far out as you like).
  *   • A star that reaches the brain only through other stars sits further out than the star it hangs from,
  *     and close to it, like a moon near its planet.
  * `arrange` only moves stars that break the rule, so stars you placed by hand stay put when they're fine.
  *
  * Distances are in % of the sky's width (vertical distances are scaled by the sky's aspect ratio).
+ * The sky is endless, so positions are not limited to 0–100%.
  */
-const INNER_MIN = 9, INNER_MAX = 30;   // ring for stars knotted to Your Brain
+const INNER_MIN = 9;                   // stars knotted to Your Brain stay at least this far from it
 const OUTWARD = 5;                     // a child must be at least this much further out than its parent star
 const NEAR_MAX = 20, NEAR_MIN = 5;     // …and this close to it
 const NEAR_IDEAL = 12;                 // where a child is put when it has to move
@@ -43,8 +44,8 @@ export function arrange(pages: Page[], links: Link[], aspect = skyAspect()): Pag
     const d = depth.get(p.id)!, me = pos.get(p.id)!;
     if (d === 1) {
       const rr = r(p.id);
-      if (rr < INNER_MIN || rr > INNER_MAX) {
-        const want = Math.min(INNER_MAX, Math.max(INNER_MIN, rr)), ang = rr < 0.01 ? Math.random() * Math.PI * 2 : Math.atan2(me.v, me.u);
+      if (rr < INNER_MIN) {
+        const want = INNER_MIN, ang = rr < 0.01 ? Math.random() * Math.PI * 2 : Math.atan2(me.v, me.u);
         me.u = Math.cos(ang) * want; me.v = Math.sin(ang) * want;
       }
       continue;
@@ -58,14 +59,13 @@ export function arrange(pages: Page[], links: Link[], aspect = skyAspect()): Pag
     // try spots around "straight out" from the parent (0, +a, −a, +2a, −2a …), at two distances,
     // and take the first that is inside the sky and clear of other stars
     const pp = pos.get(parent)!, base = Math.hypot(pp.u, pp.v) < 0.01 ? 0 : Math.atan2(pp.v, pp.u);
-    const inSky = (u: number, v: number) => u > -46 && u < 46 && v * aspect > -44 && v * aspect < 44;
     const clear = (u: number, v: number) => pages.every(q => { if (q.id === p.id) return true; const o = pos.get(q.id)!; return ((o.u - u) / CLEAR_X) ** 2 + (((o.v - v) * aspect) / CLEAR_Y) ** 2 >= 1; });
     let best: { u: number; v: number } | null = null;
     for (const dist0 of [NEAR_IDEAL, 16, NEAR_MAX - 1]) {
       for (let k = 0; k < 11 && !best; k++) {
         const ang = base + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * SPREAD);
         const u = pp.u + Math.cos(ang) * dist0, v = pp.v + Math.sin(ang) * dist0;
-        if (inSky(u, v) && clear(u, v) && Math.hypot(u, v) >= r(parent) + OUTWARD) best = { u, v };
+        if (clear(u, v) && Math.hypot(u, v) >= r(parent) + OUTWARD) best = { u, v };
       }
       if (best) break;
     }
@@ -76,8 +76,8 @@ export function arrange(pages: Page[], links: Link[], aspect = skyAspect()): Pag
 
   return pages.map(p => {
     const q = pos.get(p.id)!;
-    const x = Math.round(Math.min(96, Math.max(4, 50 + q.u)) * 100) / 100;
-    const y = Math.round(Math.min(94, Math.max(6, 50 + q.v * aspect)) * 100) / 100;
+    const x = Math.round((50 + q.u) * 100) / 100;
+    const y = Math.round((50 + q.v * aspect) * 100) / 100;
     return Math.abs(x - p.x) < 0.01 && Math.abs(y - p.y) < 0.01 ? p : { ...p, x, y };
   });
 }

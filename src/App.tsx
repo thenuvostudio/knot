@@ -4,6 +4,7 @@ import { inTauri, loadLibrary } from './lib/storage';
 import { getVault, loadVault, saveSkyNow, startVaultSync } from './lib/vault';
 import { sampleLibrary } from './data/sample';
 import { skyApi } from './lib/sky';
+import { fitAll, zoomBy } from './lib/view';
 import { Sky } from './components/Sky';
 import { TopBar, Toolbox, FilterPanel, Toast } from './components/Chrome';
 import { TagRuler } from './components/TagRuler';
@@ -52,14 +53,14 @@ export default function App() {
       }
       const t = e.target as HTMLElement;
       if (t.closest('input,textarea,[contenteditable=true],.track,.bn-editor') || s.modals.length || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase(), z = (v: number) => s.set('zoom', Math.max(0.6, Math.min(1.8, v)));
+      const k = e.key.toLowerCase();
       if (k === 'n') skyApi.newStarRandom();
       else if (k === 'k') s.set('mode', 'knot');
       else if (k === 'v') s.set('mode', 'select');
       else if (k === 'f') s.set('panelOpen', !s.panelOpen);
-      else if (k === '+' || k === '=') z(s.zoom + 0.15);
-      else if (k === '-') z(s.zoom - 0.15);
-      else if (k === '0') z(1);
+      else if (k === '+' || k === '=') zoomBy(1.25);
+      else if (k === '-') zoomBy(1 / 1.25);
+      else if (k === '0') fitAll();
     };
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, []);

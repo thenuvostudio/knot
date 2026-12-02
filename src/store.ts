@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Center, Library, Link, Page, Tag } from './types';
 import { inTauri, saveLibrary } from './lib/storage';
 import { DEFAULT_BG } from './data/constants';
-import { BRAIN, ensureConnected } from './lib/knots';
+import { ensureConnected } from './lib/knots';
 import { arrange } from './lib/layout';
 
 export type Mode = 'select' | 'knot';
@@ -30,6 +30,8 @@ interface State {
   matchAll: boolean;
   query: string;
   zoom: number;
+  pan: { x: number; y: number };   // view offset in px (the sky is endless; drag empty space to pan)
+  viewAnimate: boolean;            // glide to the new view (buttons, Fit) instead of jumping (drag, wheel)
   mode: Mode;
   ropeFrom: string | null;   // set by the drawer's "Tie a knot" to start a rope from that star
   currentId: string | null;
@@ -48,7 +50,7 @@ interface State {
   addTagToPage(pageId: string, tagId: string): void;
   removeTagFromPage(pageId: string, tagId: string): void;
   tie(a: string, b: string): boolean;          // returns false if they were already knotted
-  untie(a: string, b: string): string[];       // returns stars that were re-tied to Your Brain so they keep a knot
+  untie(a: string, b: string): void;
   toggleTag(id: string): void;
   setActiveTags(ids: string[]): void;
   set<K extends keyof State>(k: K, v: State[K]): void;
@@ -57,17 +59,18 @@ interface State {
   pushModal(m: Modal): void;
   popModal(cancelled?: boolean): void;
   showToast(msg: string): void;
-  relayout(): void;                            // re-apply the sky layout rule (after a star is dragged)
+  relayout(): void;
+  setView(zoom: number, pan: { x: number; y: number }, animate?: boolean): void;                            // re-apply the sky layout rule (after a star is dragged)
 }
 
 export const useKnot = create<State>((set, get) => ({
   loaded: false, vault: null, needsVault: false, pages: [], tags: [], links: [], background: DEFAULT_BG, showStarNames: true, showStarInfo: true, center: { kind: 'sun' },
-  activeTags: [], matchAll: false, query: '', zoom: 1, mode: 'select', ropeFrom: null,
+  activeTags: [], matchAll: false, query: '', zoom: 1, pan: { x: 0, y: 0 }, viewAnimate: false, mode: 'select', ropeFrom: null,
   currentId: null, drawerFull: false, panelOpen: false, hover: null, modals: [], menu: null, toast: null,
 
   init: lib => { const links = ensureConnected(lib.pages, lib.links); set({ loaded: true, pages: arrange(lib.pages, links), tags: lib.tags, links, background: lib.background || DEFAULT_BG, showStarNames: lib.showStarNames ?? true, showStarInfo: lib.showStarInfo ?? true, center: lib.center ?? { kind: 'sun' } }); },
   updatePage: (id, patch, touch = true) => set(s => ({ pages: s.pages.map(p => p.id === id ? { ...p, ...patch, ...(touch ? { updated: Date.now() } : {}) } : p) })),
-  addPage: p => set(s => { const links: Link[] = [...s.links, [p.id, BRAIN]]; return { pages: arrange([...s.pages, p], links), links }; }),   // a new star starts knotted to Your Brain
+  addPage: p => set(s => ({ pages: arrange([...s.pages, p], s.links) })),   // a new star starts with no knots
   deletePage: id => set(s => {
     const pages = s.pages.filter(p => p.id !== id);
     const links = ensureConnected(pages, s.links.filter(l => !l.includes(id)));
@@ -80,12 +83,7 @@ export const useKnot = create<State>((set, get) => ({
     if (a === b || get().links.some(l => l.includes(a) && l.includes(b))) return false;
     set(s => { const links: Link[] = [...s.links, [a, b]]; return { links, pages: arrange(s.pages, links) }; }); return true;
   },
-  untie: (a, b) => {
-    const before = get().links.filter(l => !(l.includes(a) && l.includes(b)));
-    const after = ensureConnected(get().pages, before);
-    set(s => ({ links: after, pages: arrange(s.pages, after) }));
-    return after.slice(before.length).map(l => (l[0] === BRAIN ? l[1] : l[0]));
-  },
+  untie: (a, b) => set(s => { const links = s.links.filter(l => !(l.includes(a) && l.includes(b))); return { links, pages: arrange(s.pages, links) }; }),
   toggleTag: id => set(s => ({ activeTags: s.activeTags.includes(id) ? s.activeTags.filter(t => t !== id) : [...s.activeTags, id] })),
   setActiveTags: ids => set({ activeTags: ids }),
   set: (k, v) => set({ [k]: v } as Partial<State>),
@@ -99,6 +97,7 @@ export const useKnot = create<State>((set, get) => ({
   },
   showToast: msg => set(s => ({ toast: { msg, n: (s.toast?.n ?? 0) + 1 } })),
   relayout: () => set(s => ({ pages: arrange(s.pages, s.links) })),
+  setView: (zoom, pan, animate = false) => set({ zoom, pan, viewAnimate: animate }),
 }));
 
 /* selectors */

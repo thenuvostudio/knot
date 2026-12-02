@@ -28,6 +28,25 @@ const conv = () => (editor ??= BlockNoteEditor.create({ schema }));
 type Inline = { type: string; text?: string; styles?: Record<string, unknown>; props?: Record<string, string>; content?: Inline[]; href?: string };
 type Blk = { content?: Inline[] | unknown; children?: Blk[]; [k: string]: unknown };
 
+/** Map every block (recursively). */
+function mapBlocks(blocks: Blk[], fn: (b: Blk) => Blk): Blk[] {
+  return blocks.map(b => fn({ ...b, children: b.children ? mapBlocks(b.children, fn) : b.children }));
+}
+
+/* Whiteboards are saved in Markdown as a link to their drawing file: [✎ Name](attachments/wb-….excalidraw) */
+const WB_LINK = /^attachments\/([A-Za-z0-9._-]+\.excalidraw)$/;
+const whiteboardsToLinks = (blocks: Blk[]) => mapBlocks(blocks, b => b.type !== 'whiteboard' ? b : {
+  type: 'paragraph', children: b.children,
+  content: [{ type: 'link', href: `attachments/${(b.props as Record<string, string>)?.file}`, content: [{ type: 'text', text: `✎ ${(b.props as Record<string, string>)?.name || 'Whiteboard'}`, styles: {} }] }],
+});
+const linksToWhiteboards = (blocks: Blk[]) => mapBlocks(blocks, b => {
+  const c = b.content as Inline[] | undefined;
+  if (b.type !== 'paragraph' || !Array.isArray(c) || c.length !== 1 || c[0].type !== 'link') return b;
+  const m = (c[0].href ?? '').match(WB_LINK); if (!m) return b;
+  const name = (c[0].content ?? []).map(i => i.text ?? '').join('').replace(/^✎\s*/, '') || 'Whiteboard';
+  return { type: 'whiteboard', props: { file: m[1], name }, children: b.children };
+});
+
 /** Map every inline item of every block (recursively), letting `fn` replace one item with several. */
 function mapInline(blocks: Blk[], fn: (i: Inline) => Inline[]): Blk[] {
   return blocks.map(b => ({
@@ -43,7 +62,7 @@ export interface PageFileMeta {
 }
 
 export function pageToMarkdown(p: Page, titleOf: (id: string) => string | undefined, tagNames: string[], extra: Record<string, unknown> = {}): string {
-  const blocks = mapInline((p.blocks as Blk[]) ?? [], i =>
+  const blocks = mapInline(whiteboardsToLinks((p.blocks as Blk[]) ?? []), i =>
     i.type === 'starLink' ? [{ type: 'text', text: `[[${titleOf(i.props?.starId ?? '') ?? 'Missing page'}]]`, styles: {} }] : [i]);
   let body = blocks.length ? conv().blocksToMarkdownLossy(blocks as never) : '';
   body = body.replace(/\\\[\\\[(.+?)\\\]\\\]/g, '[[$1]]').trimEnd();
@@ -109,7 +128,7 @@ export function parseFile(content: string, fileStem: string): ParsedFile {
 export function markdownToBlocks(body: string, resolve: (name: string) => string | undefined): unknown[] {
   if (!body.trim()) return [];
   const blocks = conv().tryParseMarkdownToBlocks(body) as unknown as Blk[];
-  return mapInline(blocks, i => {
+  return mapInline(linksToWhiteboards(blocks), i => {
     if (i.type !== 'text' || !i.text || !i.text.includes('[[')) return [i];
     const out: Inline[] = []; let last = 0;
     for (const m of i.text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)) {
