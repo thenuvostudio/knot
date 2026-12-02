@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knot Toolbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<link rel="stylesheet" href="knot-showcase.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-ruler.js"></script>
+<style>
+  .tbstage{height:520px}
+  .tbstage .toolbox{position:absolute}
+  .tbstage .gpanel{position:absolute;left:68px;top:40px;width:256px;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+  .tbstage .gpanel .gtag{width:100%;height:32px;justify-content:flex-start}
+  .tbstage .gpanel .gtag .n{margin-left:auto}
+  .tbstage .note{position:absolute;right:26px;top:26px;max-width:300px;font-size:13px;color:var(--fg-2);line-height:1.6}
+  @media (max-width:900px){ .tbstage .note{display:none} }
+  .states{display:flex;gap:26px;flex-wrap:wrap}
+  .state{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px;color:var(--fg-2)}
+  .bare.fh{opacity:1;transform:scale(1.08)}
+  .bare.fh .spk1,.bare.fh .spk2,.bare.fh .spk{animation-duration:.9s}
+  .icongrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+  .icongrid div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;font:11px var(--mono);color:var(--fg-2)}
+  .rstage{height:190px}
+  .rstage .ruler{position:absolute;height:170px}
+  .picked{position:absolute;top:22px;left:26px;font-size:14px;color:var(--fg-2)}
+  .picked b{color:#fff;font-family:var(--serif)}
+</style>
+</head>
+<body class="cosmos">
+<div class="wrap">
+  <div class="hd">
+    <div><h1>Toolbox</h1><p>The left vertical toolbox, its icon states, the filter panel, and the tag ruler.</p></div>
+    <div class="sp"></div>
+    <nav class="nav"><a class="chip on" href="knot-toolbox.html">Toolbox</a><a class="chip" href="knot-dialog.html">Dialogs</a><a class="chip" href="knot-drawer.html">Drawer</a><a class="chip" href="knot-page.html">Page</a><a class="chip" href="knot-fonts.html">Fonts</a><a class="chip" href="knot-backgrounds.html">Backgrounds</a><a class="chip" href="knot-dashboard.html">Dashboard</a></nav>
+  </div>
+
+  <section>
+    <h2>Left toolbox</h2>
+    <p class="sub">Seven bare icon buttons, styled like the top-right icons. They have no background, so they float on the sky. Click the filter icon to open the panel.</p>
+    <div class="stage tbstage">
+      <nav class="toolbox" id="tb">
+        <button class="bare tip on" data-mode="select" data-tip="Select & move · V"><i data-ic="select"></i></button>
+        <button class="bare tip" data-tip="New star · N"><i data-ic="newstar"></i></button>
+        <button class="bare tip" data-mode="knot" data-tip="Tie a knot · K"><i data-ic="knot"></i></button>
+        <button class="bare tip on" id="fb" data-tip="Filter by tag · F"><i data-ic="filter"></i><span class="badge-dot"></span></button>
+        <span class="div"></span>
+        <button class="bare tip" data-tip="Zoom in · +"><i data-ic="zoomin"></i></button>
+        <button class="bare tip" data-tip="Zoom out · −"><i data-ic="zoomout"></i></button>
+        <button class="bare tip" data-tip="Fit to sky · 0"><i data-ic="fit"></i></button>
+      </nav>
+      <aside class="gpanel" id="fp">
+        <h2 style="font-size:16px;margin:0">Filter by tag <button>Clear</button></h2>
+        <div class="gseg"><button class="on">Match any</button><button>Match all</button></div>
+        <div style="display:flex;flex-direction:column;gap:6px" id="rows"></div>
+      </aside>
+      <div class="note"><b style="color:#fff">Order</b><br>Select &amp; move · New star · Tie a knot · Filter (a green dot shows when a filter is on)<br>Zoom in · Zoom out · Fit</div>
+    </div>
+    <div class="specs">
+      <div><b>Size</b>40 × 40 hit area, 26px icon, 2px rounded strokes</div>
+      <div><b>Rest</b>White at 72% opacity with a soft drop shadow</div>
+      <div><b>Hover</b>Full white with a slight grow, and the sparkles twinkle faster</div>
+      <div><b>Active tool</b>Full white with a soft white glow</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Icon states</h2>
+    <p class="sub">All icons are white. Star sparkles twinkle, and hover gives a slight grow with faster twinkle.</p>
+    <div class="stage pad">
+      <div class="states">
+        <div class="state"><button class="bare"><i data-ic="newstar"></i></button>Icon, rest</div>
+        <div class="state"><button class="bare fh"><i data-ic="newstar"></i></button>Icon, hover</div>
+        <div class="state"><button class="bare on"><i data-ic="select"></i></button>Icon, active</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tag ruler</h2>
+    <p class="sub">The tags live on a ruler at the bottom of the sky, like the one in Reveal. Drag the tape, scroll, use the arrow keys, or click a tick. The tag under the needle filters the sky.</p>
+    <div class="stage rstage"><div class="picked" id="picked">Showing <b>All stars</b></div><div class="ruler" id="ruler"></div></div>
+  </section>
+
+  <section>
+    <h2>Icon set</h2>
+    <p class="sub">Hover any icon. The app logo comes later.</p>
+    <div class="stage pad"><div class="icongrid" id="icons"></div></div>
+  </section>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  $('#rows').innerHTML = TAGS.map((t, i) => gTag(t, {n: tagCount(t.id), on: i === 1})).join('');
+  $('#icons').innerHTML = Object.keys(ICONS).map(k => `<div><button class="bare">${ic(k)}</button>${k}</div>`).join('');
+  $('#tb').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mode) $('#tb').querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+    if (b.id === 'fb') { const open = $('#fp').style.display === 'none'; $('#fp').style.display = open ? '' : 'none'; b.classList.toggle('on', open); }
+  });
+  const r = KnotRuler($('#ruler'), { onSelect: (it, i) => { $('#picked').innerHTML = `Showing <b>${esc(it.label)}</b>${i ? ' · its stars blink' : ''}`; } });
+  r.render([{label:'All stars', kind:'folder', color:'#fff'}].concat(TAGS.map(t => ({label:t.name, color:t.color}))), 0);
+});
+</script>
+</body>
+</html>

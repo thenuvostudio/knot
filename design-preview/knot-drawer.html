@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knot Drawer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<link rel="stylesheet" href="knot-showcase.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-editor.js"></script>
+<script src="knot-ui.js"></script>
+<style>
+  .picker{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .picker .knotchip.on{background:rgba(255,255,255,.92);color:#2b2622}
+  .frames{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .frame{display:flex;flex-direction:column;gap:10px}
+  .frame .cap{margin:0}
+  .dstage{height:820px;display:flex;justify-content:flex-end}
+  .dstage.desk{width:min(720px,100%)}
+  .dstage.phone{width:375px;border-radius:34px}
+  .dstage .drawer{width:470px;max-width:100%}
+  .dstage.phone .drawer{width:100%}
+  .dstage.phone .dbody{padding:10px 18px 40px}
+  .ghoststar{position:absolute;left:22%;top:46%;width:18px;height:18px}
+  .ghoststar .core{position:absolute;inset:0}
+  .ghoststar::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8)}
+  .out{font-size:13px;color:var(--fg-2);min-height:18px}
+</style>
+</head>
+<body class="cosmos">
+<div class="wrap">
+  <div class="hd">
+    <div><h1>Star page drawer</h1><p>Slides in from the right when you open a star, on the same dark glass as the sky.</p></div>
+    <div class="sp"></div>
+    <nav class="nav"><a class="chip" href="knot-toolbox.html">Toolbox</a><a class="chip" href="knot-dialog.html">Dialogs</a><a class="chip on" href="knot-drawer.html">Drawer</a><a class="chip" href="knot-page.html">Page</a><a class="chip" href="knot-fonts.html">Fonts</a><a class="chip" href="knot-backgrounds.html">Backgrounds</a><a class="chip" href="knot-dashboard.html">Dashboard</a></nav>
+  </div>
+
+  <section>
+    <p class="sub">Pick a star to see how the drawer takes on its colour. Everything is editable: the name, title, tags, and the three writing areas. On phones the drawer fills the screen.</p>
+    <div class="picker" id="picker"></div>
+    <div class="out" id="out"></div>
+    <div class="frames">
+      <div class="frame"><div class="cap">Desktop and iPad</div><div class="stage dstage desk"><div class="star ghoststar" id="ghost"><div class="core"></div></div><aside class="drawer static" id="d1"></aside></div></div>
+      <div class="frame"><div class="cap">Phone</div><div class="stage dstage phone"><aside class="drawer static" id="d2"></aside></div></div>
+    </div>
+    <div class="specs">
+      <div><b>Surface</b>Dark glass with a 26px blur. The top 300px is tinted by the star's spectral colour.</div>
+      <div><b>Hero</b>The star glows and breathes, with the name in serif 30px, a small "Updated" time under it, then the title and star facts as chips.</div>
+      <div><b>Properties</b>A glass card: tags (removable) and knots (go to a linked star).</div>
+      <div><b>Writing</b>Background (italic, with a colour rule), Summary (shown on hover), and Page (serif 17 / 1.85).</div>
+    </div>
+  </section>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  let cur = pageOf('capella');
+  const say = t => { $('#out').textContent = t; };
+  function render(){
+    $('#picker').innerHTML = PAGES.map(p => `<button class="knotchip ${p === cur ? 'on' : ''}" data-id="${p.id}" style="--c:${colorOf(p)}"><i></i>${esc(p.star)}</button>`).join('');
+    $('#ghost').style.setProperty('--c', colorOf(cur)); $('#ghost').style.setProperty('--s', '18px');
+    ['#d1', '#d2'].forEach(sel => {
+      const d = $(sel); d.style.setProperty('--c', colorOf(cur)); d.innerHTML = KnotUI.drawer(cur);
+      KnotUI.wireDrawer(d, cur, {
+        onClose: () => say('Close slides the drawer away and deselects the star.'),
+        onStatus: () => render(),
+        onRemoveTag: () => render(),
+        onAddTag: () => say('Add tag opens the tag menu, where you can create a new tag.'),
+        onKnot: () => say('Tie a knot closes the drawer and asks you to click another star.'),
+        onGo: id => { cur = pageOf(id); render(); },
+        onMore: () => say('More opens a menu with Duplicate and Delete.'),
+      });
+    });
+  }
+  $('#picker').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { cur = pageOf(b.dataset.id); say(''); render(); } });
+  render();
+});
+</script>
+</body>
+</html>

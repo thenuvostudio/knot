@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knot Dialogs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<link rel="stylesheet" href="knot-showcase.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-ui.js"></script>
+<style>
+  .hoverstage{display:flex;gap:30px;align-items:center;padding:40px 30px;flex-wrap:wrap}
+  .anchor{display:flex;align-items:center;gap:22px}
+  .anchor .star{position:relative;transform:none;flex:none}
+  .modalstage{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;padding:30px}
+  .modalstage .modal{animation:none;max-height:none}
+  .out{font-size:13px;color:var(--fg-2);margin-top:12px;min-height:18px}
+  .out b{color:#fff}
+</style>
+</head>
+<body class="cosmos">
+<div class="wrap">
+  <div class="hd">
+    <div><h1>Dialogs</h1><p>The star hover dialog, the Name this star and New tag dialogs, the menu, and the delete confirmation. They use the same dark glass as the sky.</p></div>
+    <div class="sp"></div>
+    <nav class="nav"><a class="chip" href="knot-toolbox.html">Toolbox</a><a class="chip on" href="knot-dialog.html">Dialogs</a><a class="chip" href="knot-drawer.html">Drawer</a><a class="chip" href="knot-page.html">Page</a><a class="chip" href="knot-fonts.html">Fonts</a><a class="chip" href="knot-backgrounds.html">Backgrounds</a><a class="chip" href="knot-dashboard.html">Dashboard</a></nav>
+  </div>
+
+  <section>
+    <h2>Star hover dialog</h2>
+    <p class="sub">Opens beside a star on hover (or tap, on touch screens). The card picks up a tint of the star's colour. It shows the name and page title, status, summary, tags, a facts grid, and two actions.</p>
+    <div class="stage hoverstage" id="hovers"></div>
+    <div class="specs">
+      <div><b>Surface</b>Dark glass with a 20px blur and a tint from the star's colour in the corner</div>
+      <div><b>Type</b>Serif name (20px) and summary (15px), sans for facts and labels</div>
+      <div><b>Actions</b>"Add tag" as a ghost button, "Go to page" as the white pill button</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Name this star · New tag</h2>
+    <p class="sub">Both dialogs work here. Type a name, pick a real star, change the class or colour, then press Create.</p>
+    <div class="stage modalstage">
+      <div><div id="cs"></div><div class="out" id="csOut"></div></div>
+      <div><div id="ct"></div><div class="out" id="ctOut"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Menu & delete confirmation</h2>
+    <div class="stage modalstage">
+      <div class="pop" style="animation:none">
+        <button class="it">${'{tag}'}</button>
+      </div>
+      <div class="modal" style="width:min(420px,100%)"><h3>Delete Capella?</h3><p class="lead">The page “Knot app design” and its 3 knots will fade from your sky.</p>
+        <div class="foot"><button class="btn ghost">Cancel</button><button class="btn danger solid">Delete star</button></div></div>
+    </div>
+  </section>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const fresh = {id:'demo', star:'Deneb', title:'Research on star maps', cls:'A', spectral:'A2 Ia', constellation:'Cygnus', distance:'2,600 ly', status:'draft', tags:[], updated:'just now', summary:''};
+  $('#hovers').innerHTML = [
+    [pageOf('rigel'), 'With tags'], [pageOf('betelgeuse'), 'Red supergiant tint'], [fresh, 'New star, no tags yet']
+  ].map(([p]) => `<div class="anchor"><div class="star" style="--c:${colorOf(p)};--s:${p.size || 15}px"><div class="core"></div></div>${KnotUI.hoverCard(p)}</div>`).join('')
+    + `<div class="anchor">${KnotUI.brainCard()}</div>`;
+
+  // live create-star
+  $('#cs').outerHTML = KnotUI.createStar();
+  const cs = document.querySelectorAll('.modalstage .modal')[0];
+  KnotUI.wireCreateStar(cs, new Set(), {
+    onCreate: d => { $('#csOut').innerHTML = `Would create <b>${esc(d.star)}</b> (${esc(d.spectral)}, ${esc(d.constellation)}) · ${d.tags.length} tag${d.tags.length === 1 ? '' : 's'}`; },
+    onNewTag: () => { $('#csOut').textContent = 'Opens the New tag dialog on top of this one.'; },
+  });
+  // live create-tag
+  $('#ct').outerHTML = KnotUI.createTag();
+  const ct = document.querySelectorAll('.modalstage .modal')[1];
+  KnotUI.wireCreateTag(ct, { onCreate: t => { $('#ctOut').innerHTML = `Created <b>${esc(t.name)}</b>. It now appears on the tag ruler.`; TAGS.pop(); } });
+
+  // menu
+  const pop = document.querySelector('.pop');
+  pop.innerHTML = TAGS.slice(2, 5).map(t => `<button class="it">${gTag(t)}</button>`).join('') + `<hr><button class="it">${ic('tagplus')}Create a new tag…</button><hr><button class="it">${ic('star')}Duplicate star</button><button class="it danger">${ic('trash')}Delete star…</button>`;
+});
+</script>
+</body>
+</html>

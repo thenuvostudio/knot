@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Knot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-editor.js"></script>
+<script src="knot-ui.js"></script>
+<script src="knot-ruler.js"></script>
+<script src="knot-backgrounds.js"></script>
+<style>
+  html,body{overflow:hidden}
+  #sky{position:fixed;inset:0;overflow:hidden}
+  #starfield{position:absolute;inset:0}
+  #world{position:absolute;top:60px;bottom:128px;left:70px;right:20px;transform-origin:50% 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:901px){ body.panel-open #world{left:340px} }
+  #knots{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  #knots .spoke{stroke:rgba(255,214,160,.10);stroke-width:1;stroke-dasharray:2 7}
+  #knots .knot{stroke:rgba(190,215,255,.38);stroke-width:1.2}
+  #knots .hl{stroke:rgba(255,255,255,.9);stroke-width:1.6}
+  #knots .spoke.hl{stroke:rgba(255,214,160,.55)}
+  #knots .dim{opacity:.12}
+
+  .brain{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);cursor:pointer;z-index:2}
+  .brain .glow{position:absolute;inset:-24px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,120,.28),transparent 65%);animation:bglow 6s ease-in-out infinite}
+  .brain .ring{position:absolute;inset:-8px;border-radius:50%;border:1px dashed rgba(255,220,180,.35);animation:spin 60s linear infinite}
+  .brain .ring.r2{inset:-16px;border-style:solid;border-color:rgba(255,255,255,.07);animation-duration:90s}
+  .brain .sun{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 44% 40%,#fff 0 9%,#fff1c9 20%,#ffc56e 40%,#ff8a45 62%,#e2572e 78%,rgba(226,87,46,0) 80%);
+    box-shadow:0 0 24px 7px rgba(255,150,70,.35),0 0 64px 24px rgba(255,120,60,.14);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+  .brain:hover .sun{transform:scale(1.05)}
+  .brain .name{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;pointer-events:none}
+  .brain .name b{display:block;font-family:var(--serif);font-size:15px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  @keyframes bglow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+  .pending{position:absolute;width:30px;height:30px;border-radius:50%;border:1.5px dashed #fff;transform:translate(-50%,-50%);animation:spin 5s linear infinite;pointer-events:none;z-index:3;box-shadow:0 0 18px rgba(255,255,255,.35)}
+
+  /* filter panel, opened from the toolbox */
+  .panel{position:fixed;left:68px;top:84px;bottom:160px;width:256px;z-index:15;display:flex;flex-direction:column;gap:14px;padding:16px 14px;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  .panel.hide{transform:translateX(-24px);opacity:0;pointer-events:none}
+  .tagrows{display:flex;flex-direction:column;gap:6px}
+  .tagrows .gtag{width:100%;height:32px;justify-content:flex-start;cursor:pointer}
+  .tagrows .gtag .n{margin-left:auto}
+  .starlist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px;padding:0 6px}
+  .srow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;transition:background .15s,opacity .2s}
+  .srow:hover{background:rgba(255,255,255,.1)}
+  .srow.dim{opacity:.35}
+  .srow i.o{width:10px;height:10px;border-radius:50%;flex:none;background:radial-gradient(circle,#fff 0 25%,var(--c) 65%);box-shadow:0 0 8px var(--c)}
+  .srow b{font-family:var(--serif);font-size:14px}
+  .srow span{font-size:12px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow div{min-width:0;display:flex;flex-direction:column}
+
+  #hover{position:fixed;z-index:30;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .14s,transform .14s}
+  #hover.show{opacity:1;pointer-events:auto;transform:none}
+  #menu{position:fixed;z-index:70;display:none}
+  #menu.show{display:block}
+  .toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,10px);z-index:80;background:rgba(24,19,35,.95);box-shadow:inset 0 0 0 1px var(--edge),0 10px 30px rgba(0,0,0,.4);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .rope{position:fixed;inset:0;width:100%;height:100%;z-index:13;pointer-events:none;display:none;overflow:visible}
+  .rope.show{display:block}
+  .rope line{stroke:rgba(255,255,255,.85);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:6 6;animation:march .6s linear infinite;filter:drop-shadow(0 0 4px rgba(255,255,255,.5))}
+  .rope.snap line{stroke:#fff;stroke-width:2;stroke-dasharray:none;animation:none;filter:drop-shadow(0 0 8px rgba(255,255,255,.9))}
+  @keyframes march{to{stroke-dashoffset:-12}}
+  body.knotting #sky{cursor:crosshair}
+  body.knotting .star{touch-action:none}
+  .star{touch-action:none}
+  body.moving,body.moving *{cursor:grabbing !important}
+  .star.moving .core{transform:scale(1.5);filter:brightness(1.3)}
+  .star.moving::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.85)}
+  .star.moving .label{opacity:.9}
+  .star.target .core{transform:scale(1.6);filter:brightness(1.4)}
+  .star.target::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.6)}
+  .modeflag{position:fixed;top:62px;right:20px;z-index:17;display:none;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(24,19,35,.85);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px}
+  .modeflag.show{display:flex}
+  .modeflag .btn{height:28px;padding:0 12px;font-size:12px}
+
+  @media (max-width:900px){ .search{width:auto;flex:1} .top .grow{display:none} .panel{left:62px;right:12px;width:auto} }
+  @media (max-width:640px){
+    .top{padding:0 12px;gap:4px}
+    .search{min-width:0;padding:0 12px}
+    .top .bare{width:34px}
+    .toolbox{left:6px;gap:2px}
+    #world{left:58px;right:44px;bottom:120px}
+    .brain{width:44px;height:44px}
+    .brain .name{top:calc(100% + 10px)}
+    .brain .name b{font-size:13px}
+    .hcard{width:min(320px,calc(100vw - 24px))}
+    .drawer .dbody{padding:10px 18px 40px}
+  }
+</style>
+</head>
+<body>
+<div id="sky" style="background:radial-gradient(ellipse at 50% 50%,#121a33 0%,#070a14 55%,#030409 100%);background-color:#000">
+  <canvas id="starfield"></canvas>
+  <div id="world">
+    <svg id="knots"></svg>
+    <div class="brain" id="brain">
+      <div class="glow"></div><div class="ring r2"></div><div class="ring"></div><div class="sun"></div>
+      <div class="name"><b>Your Brain</b></div>
+    </div>
+    <div id="stars"></div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand"><span class="name">Knot</span></div>
+  <div class="sp grow"></div>
+  <label class="search"><i data-ic="search"></i><input id="search" placeholder="Search stars, pages, tags…"></label>
+  <div class="sp grow"></div>
+  <button class="bare tip tip-below" id="newStarTop" data-tip="New star · N" aria-label="New star"><i data-ic="newstar"></i></button>
+  <button class="bare gear tip tip-below" id="settingsBtn" data-tip="Settings" aria-label="Settings"><i data-ic="gear"></i></button>
+</header>
+
+<nav class="toolbox" id="toolbox" aria-label="Tools">
+  <button class="bare tip on" data-mode="select" data-tip="Select & move · V" aria-label="Select and move"><i data-ic="select"></i></button>
+  <button class="bare tip" data-act="newstar" data-tip="New star · N" aria-label="New star"><i data-ic="newstar"></i></button>
+  <button class="bare tip" data-mode="knot" data-tip="Tie a knot · K" aria-label="Tie a knot"><i data-ic="knot"></i></button>
+  <button class="bare tip" data-act="filter" id="filterBtn" data-tip="Filter by tag · F" aria-label="Filter by tag"><i data-ic="filter"></i><span class="badge-dot" id="filterDot" hidden></span></button>
+  <span class="div"></span>
+  <button class="bare tip" data-act="zoomin" data-tip="Zoom in · +" aria-label="Zoom in"><i data-ic="zoomin"></i></button>
+  <button class="bare tip" data-act="zoomout" data-tip="Zoom out · −" aria-label="Zoom out"><i data-ic="zoomout"></i></button>
+  <button class="bare tip" data-act="fit" data-tip="Fit to sky · 0" aria-label="Fit to sky"><i data-ic="fit"></i></button>
+</nav>
+
+<aside class="panel gpanel hide" id="panel">
+  <h2>Filter by tag <button id="clearTags" hidden>Clear</button></h2>
+  <div class="gseg" id="matchSeg"><button class="on" data-m="any">Match any</button><button data-m="all">Match all</button></div>
+  <div class="tagrows" id="tagRows"></div>
+  <div class="sect">Stars in your sky</div>
+  <div class="starlist" id="starList"></div>
+</aside>
+
+<svg class="rope" id="rope" aria-hidden="true"><line id="ropeLine"/></svg>
+<div class="modeflag" id="modeflag"><span id="modeText">Tie a knot: click the first star</span><button class="btn" id="modeCancel">Cancel</button></div>
+<div class="ruler" id="ruler"></div>
+
+<div id="hover"></div>
+<aside class="drawer" id="drawer" aria-label="Star page"></aside>
+<div class="overlay" id="overlay"></div>
+<div id="menu"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+let activeTags = new Set(), matchAll = false, query = '', zoom = 1, mode = 'select', current = null;
+
+/* ---------------- starfield ---------------- */
+const sky = $('#sky'), cv = $('#starfield'), cx = cv.getContext('2d');
+let W = 0, H = 0, bg = [];
+function sizeCanvas(){
+  const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W*d; cv.height = H*d; cv.style.width = W+'px'; cv.style.height = H+'px'; cx.setTransform(d,0,0,d,0,0);
+  if (!bg.length) {
+    const tints = ['#ffffff','#ffffff','#dbe5ff','#fff1d6','#ffd9cf','#cfe9ff'];
+    for (let i = 0; i < 520; i++) {
+      const big = Math.random() < .07;
+      bg.push({x:Math.random(),y:Math.random(),r:big?1.2+Math.random()*1.1:.3+Math.random()*.9,a:.3+Math.random()*.6,p:Math.random()*6.28,s:.4+Math.random()*1.6,t:tints[i%tints.length]});
+    }
+  }
+}
+// Background stars are drawn once (no twinkle) and redrawn only on resize.
+function draw(){
+  cx.clearRect(0,0,W,H);
+  for (const s of bg) {
+    const x = s.x*W, y = s.y*H;
+    cx.globalAlpha = s.a; cx.fillStyle = s.t; cx.beginPath(); cx.arc(x,y,s.r,0,6.283); cx.fill();
+    if (s.r > 1.2) { cx.globalAlpha = s.a*.18; cx.beginPath(); cx.arc(x,y,s.r*3.2,0,6.283); cx.fill(); }
+  }
+  cx.globalAlpha = 1;
+}
+sizeCanvas(); draw();
+addEventListener('resize', () => { sizeCanvas(); draw(); placeHover(); if (rope) endRope(); });
+
+/* ---------------- tag ruler ---------------- */
+const ruler = KnotRuler($('#ruler'), { onSelect: rulerPick });
+function rulerItems(){
+  return [{label:'All stars', kind:'folder', color:'#fff'}]
+    .concat(TAGS.map(t => ({label:t.name, color:t.color, on:activeTags.has(t.id), empty:!tagCount(t.id)})));
+}
+function rulerIndex(){ return activeTags.size === 1 ? TAGS.findIndex(t => activeTags.has(t.id)) + 1 : 0; }
+function renderRuler(){ ruler.render(rulerItems(), activeTags.size > 1 ? ruler.index : rulerIndex()); }
+function rulerPick(item, i){
+  if (i === 0) activeTags.clear();
+  else activeTags = new Set([TAGS[i-1].id]);
+  renderTags(); applyFilter(); renderRuler();
+}
+
+/* ---------------- render ---------------- */
+function renderAll(){ renderStars(); renderTags(); renderStarList(); applyFilter(); renderRuler(); }
+function renderStars(){
+  $('#stars').innerHTML = PAGES.map(p => `<div class="star" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%;--c:${colorOf(p)};--s:${p.size}px"><div class="core"></div><div class="label">${esc(p.star)}<small>${esc(p.title)}</small></div></div>`).join('');
+  $('#stars').querySelectorAll('.star').forEach(el => {
+    const p = pageOf(el.dataset.id);
+    el.addEventListener('mouseenter', () => hoverIn(p, el));
+    el.addEventListener('mouseleave', hoverOut);
+    el.addEventListener('click', e => { e.stopPropagation(); starClick(p, el); });
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('sel'); });
+    el.addEventListener('dragleave', () => el.classList.remove('sel'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('sel'); addTag(p, e.dataTransfer.getData('text/tag')); });
+  });
+  renderKnots(); markSel();
+}
+function renderKnots(){
+  let h = PAGES.map(p => `<line class="spoke" data-a="${p.id}" x1="50%" y1="50%" x2="${p.x}%" y2="${p.y}%"/>`).join('');
+  h += LINKS.map(([a,b]) => { const A=pageOf(a),B=pageOf(b); return `<line class="knot" data-a="${a}" data-b="${b}" x1="${A.x}%" y1="${A.y}%" x2="${B.x}%" y2="${B.y}%"/>`; }).join('');
+  $('#knots').innerHTML = h;
+}
+function renderTags(){
+  $('#tagRows').innerHTML = TAGS.map(t => `<span class="gtag ${activeTags.has(t.id)?'on':''}" draggable="true" data-tag="${t.id}" style="--c:${t.color}" title="Click to filter · drag onto a star to tag it">${esc(t.name)}<span class="n">${tagCount(t.id)}</span></span>`).join('');
+  $('#tagRows').querySelectorAll('[draggable]').forEach(b => b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/tag', b.dataset.tag); hideHover(); }));
+  $('#clearTags').hidden = !activeTags.size; $('#filterDot').hidden = !activeTags.size;
+}
+function renderStarList(){
+  $('#starList').innerHTML = [...PAGES].sort((a,b)=>a.star.localeCompare(b.star)).map(p => `<div class="srow" data-id="${p.id}"><i class="o" style="--c:${colorOf(p)}"></i><div><b>${esc(p.star)}</b><span>${esc(p.title)}</span></div></div>`).join('');
+}
+function matches(p){
+  if (query) { const hay = (p.star+' '+p.title+' '+p.summary+' '+p.tags.map(id=>tagOf(id)?.name).join(' ')).toLowerCase(); if (!hay.includes(query)) return false; }
+  if (!activeTags.size) return true;
+  return matchAll ? [...activeTags].every(t => p.tags.includes(t)) : p.tags.some(t => activeTags.has(t));
+}
+function applyFilter(){
+  const filtering = activeTags.size > 0 || !!query, set = new Set(PAGES.filter(matches).map(p => p.id));
+  document.querySelectorAll('#stars .star').forEach(el => {
+    const m = set.has(el.dataset.id);
+    el.classList.toggle('blink', activeTags.size > 0 && m);
+    el.classList.toggle('dim', filtering && !m);
+  });
+  document.querySelectorAll('.srow').forEach(r => r.classList.toggle('dim', filtering && !set.has(r.dataset.id)));
+  document.querySelectorAll('#knots line').forEach(l => {
+    const ok = set.has(l.dataset.a) && (l.classList.contains('spoke') || set.has(l.dataset.b));
+    l.classList.toggle('dim', filtering && !ok);
+  });
+}
+
+/* ---------------- hover dialog ---------------- */
+let hoverT, hideT, hoverEl = null, hoverId = null;
+function hoverIn(p, el){ if (mode === 'knot' || (mover && mover.moved)) return; clearTimeout(hideT); clearTimeout(hoverT); hoverT = setTimeout(() => showHover(p, el), 110); highlight(p.id); }
+function hoverOut(){ clearTimeout(hoverT); hideT = setTimeout(hideHover, 200); }
+function highlight(id){ document.querySelectorAll('#knots line').forEach(l => l.classList.toggle('hl', !!id && (l.dataset.a === id || l.dataset.b === id))); }
+function hideHover(){ $('#hover').classList.remove('show'); hoverEl = null; hoverId = null; highlight(null); }
+function showHover(p, el){
+  const h = $('#hover'); h.innerHTML = KnotUI.hoverCard(p);
+  h.querySelector('[data-a=open]').onclick = () => { hideHover(); openPage(p); };
+  h.querySelector('[data-a=tag]').onclick = e => tagMenu(p, e.currentTarget);
+  hoverEl = el.querySelector('.core'); hoverId = p.id; h.classList.add('show'); placeHover();
+}
+function showBrainHover(){
+  const h = $('#hover'); h.innerHTML = KnotUI.brainCard();
+  h.querySelector('[data-a=new]').onclick = () => { hideHover(); newStarRandom(); };
+  hoverEl = $('#brain .sun'); hoverId = null; h.classList.add('show'); placeHover();
+}
+function placeHover(){
+  if (!hoverEl) return;
+  const h = $('#hover'), r = hoverEl.getBoundingClientRect(), w = h.offsetWidth, ht = h.offsetHeight;
+  let left = r.right + 20, top = r.top + r.height/2 - ht/2;
+  if (left + w > innerWidth - 12) left = r.left - 20 - w;
+  if (left < 60) { left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width/2 - w/2)); top = r.bottom + 16; if (top + ht > innerHeight - 12) top = r.top - 16 - ht; }
+  h.style.left = left + 'px'; h.style.top = Math.max(70, Math.min(top, innerHeight - ht - 12)) + 'px';
+}
+$('#hover').addEventListener('mouseenter', () => clearTimeout(hideT));
+$('#hover').addEventListener('mouseleave', hoverOut);
+$('#brain').addEventListener('mouseenter', () => { clearTimeout(hideT); clearTimeout(hoverT); hoverT = setTimeout(showBrainHover, 110); });
+$('#brain').addEventListener('mouseleave', hoverOut);
+$('#brain').addEventListener('click', e => { e.stopPropagation(); showBrainHover(); });
+
+/* ---------------- menu ---------------- */
+function showMenu(anchor, html){
+  const m = $('#menu'); m.innerHTML = `<div class="pop">${html}</div>`; m.classList.add('show');
+  const r = anchor.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+  m.style.left = Math.max(12, Math.min(r.left, innerWidth - mw - 12)) + 'px';
+  m.style.top = (r.bottom + 6 + mh > innerHeight ? r.top - 6 - mh : r.bottom + 6) + 'px';
+  return m;
+}
+function hideMenu(){ $('#menu').classList.remove('show'); }
+document.addEventListener('mousedown', e => { if (!e.target.closest('#menu')) hideMenu(); });
+function tagMenu(p, anchor){
+  const free = TAGS.filter(t => !p.tags.includes(t.id));
+  const m = showMenu(anchor, free.map(t => `<button class="it" data-t="${t.id}">${gTag(t)}</button>`).join('')
+    + (free.length ? '<hr>' : '') + `<button class="it" data-new>${ic('tagplus')}Create a new tag…</button><div class="hint">Tip: drag a tag from the filter panel onto any star.</div>`);
+  m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { hideMenu(); addTag(p, b.dataset.t); });
+  m.querySelector('[data-new]').onclick = () => { hideMenu(); openCreateTag(t => addTag(p, t.id)); };
+}
+function addTag(p, id){
+  if (!id || !tagOf(id) || p.tags.includes(id)) return;
+  p.tags.push(id); p.updated = 'just now';
+  renderTags(); applyFilter(); renderRuler();
+  if (current === p) openPage(p);
+  if (hoverId === p.id) showHover(p, document.querySelector(`.star[data-id="${p.id}"]`));
+  toast(`Tagged ${p.star} with ${tagOf(id).name}`);
+}
+
+/* ---------------- star page drawer ---------------- */
+function openPage(p){
+  current = p; hideHover(); markSel();
+  const d = $('#drawer'); d.style.setProperty('--c', colorOf(p)); d.innerHTML = KnotUI.drawer(p); d.classList.add('open');
+  const refresh = () => { renderStars(); renderStarList(); applyFilter(); };
+  KnotUI.wireDrawer(d, p, {
+    onClose: closePage,
+    onChange: f => { if (f === 'star' || f === 'title') { refresh(); d.querySelector('.crumb b').textContent = p.star; } },
+    onRemoveTag: () => { renderTags(); applyFilter(); renderRuler(); openPage(p); },
+    onAddTag: a => tagMenu(p, a),
+    onKnot: () => startKnot(p),
+    onGo: id => openPage(pageOf(id)),
+    onLink: id => {
+      const q = pageOf(id); if (!q || LINKS.some(l => l.includes(p.id) && l.includes(id))) return;
+      LINKS.push([p.id, id]); renderStars(); applyFilter(); markSel(); toast(`Linked ${q.star} · knot tied`);
+    },
+    onMore: a => {
+      const m = showMenu(a, `<button class="it" data-x="dup">${ic('star')}Duplicate star</button><button class="it danger" data-x="del">${ic('trash')}Delete star…</button>`);
+      m.querySelector('[data-x=del]').onclick = () => { hideMenu(); confirmDelete(p); };
+      m.querySelector('[data-x=dup]').onclick = () => { hideMenu(); toast('Duplicate is not part of this preview'); };
+    },
+  });
+}
+function markSel(){ document.querySelectorAll('#stars .star').forEach(el => el.classList.toggle('sel', !!current && el.dataset.id === current.id)); }
+function closePage(){ $('#drawer').classList.remove('open', 'full'); current = null; markSel(); }
+function confirmDelete(p){
+  const m = openModal(`<div class="modal" style="width:min(420px,100%)"><h3>Delete ${esc(p.star)}?</h3><p class="lead">The page “${esc(p.title)}” and its ${knotsOf(p.id).length} knots will fade from your sky.</p>
+    <div class="foot"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn danger solid" data-a="ok">Delete star</button></div></div>`);
+  m.querySelector('[data-a=ok]').onclick = () => {
+    PAGES.splice(PAGES.indexOf(p), 1);
+    for (let i = LINKS.length - 1; i >= 0; i--) if (LINKS[i].includes(p.id)) LINKS.splice(i, 1);
+    closeModal(false); closePage(); renderAll(); toast(`${p.star} faded from your sky`);
+  };
+}
+
+/* ---------------- knots ---------------- */
+/* Knot mode: press a star and drag a rope to another star, or click one star then another.
+   The rope follows the pointer and snaps to the star under it; releasing there ties the knot. */
+let rope = null; // {from, downX, downY, dragging, returnToSelect}
+function setMode(m){
+  mode = m; endRope();
+  document.querySelectorAll('#toolbox [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  document.body.classList.toggle('knotting', m === 'knot');
+  $('#modeflag').classList.toggle('show', m === 'knot');
+  setModeText('Tie a knot: press a star and drag to another');
+  markSel();
+}
+function setModeText(t){ $('#modeText').textContent = t; }
+function coreCenter(id){ const r = document.querySelector(`.star[data-id="${id}"] .core`).getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }
+function beginRope(p, x, y, opts = {}){
+  rope = { from: p, downX: x, downY: y, dragging: false, returnToSelect: !!opts.returnToSelect };
+  const [cx0, cy0] = coreCenter(p.id), l = $('#ropeLine');
+  l.setAttribute('x1', cx0); l.setAttribute('y1', cy0); l.setAttribute('x2', x ?? cx0); l.setAttribute('y2', y ?? cy0);
+  $('#rope').classList.add('show'); $('#rope').classList.remove('snap');
+  document.querySelectorAll('#stars .star').forEach(el => el.classList.toggle('sel', el.dataset.id === p.id));
+  highlight(p.id);
+  setModeText(`Tying from ${p.star}: release on another star`);
+}
+function endRope(){
+  rope = null; $('#rope').classList.remove('show', 'snap');
+  document.querySelectorAll('#stars .star.target').forEach(el => el.classList.remove('target'));
+  highlight(null); markSel();
+}
+function starUnder(x, y){ const el = document.elementFromPoint(x, y)?.closest('.star'); return el && rope && el.dataset.id !== rope.from.id ? el : null; }
+function moveRope(x, y){
+  if (!rope) return;
+  const [cx0, cy0] = coreCenter(rope.from.id), l = $('#ropeLine'), t = starUnder(x, y);
+  document.querySelectorAll('#stars .star.target').forEach(el => { if (el !== t) el.classList.remove('target'); });
+  let ex = x, ey = y;
+  if (t) { t.classList.add('target'); [ex, ey] = coreCenter(t.dataset.id); }
+  $('#rope').classList.toggle('snap', !!t);
+  l.setAttribute('x1', cx0); l.setAttribute('y1', cy0); l.setAttribute('x2', ex); l.setAttribute('y2', ey);
+}
+function tie(a, b){
+  const exists = LINKS.some(l => l.includes(a.id) && l.includes(b.id));
+  if (!exists) LINKS.push([a.id, b.id]);
+  toast(exists ? `${a.star} and ${b.star} are already knotted` : `Knot tied: ${a.star} ↔ ${b.star}`);
+  const back = rope && rope.returnToSelect;
+  endRope(); renderStars(); applyFilter();
+  if (back) setMode('select'); else setModeText('Knot tied. Drag another, or press Cancel');
+}
+function startKnot(p){
+  closePage(); setMode('knot');
+  const [x, y] = coreCenter(p.id);
+  beginRope(p, x, y, { returnToSelect: true }); rope.dragging = true; rope.clickMode = true;
+}
+document.addEventListener('pointerdown', e => {
+  if (mode !== 'knot') return;
+  const el = e.target.closest('#stars .star'); if (!el) return;
+  e.preventDefault();
+  const p = pageOf(el.dataset.id);
+  if (rope && rope.clickMode && p.id !== rope.from.id) { rope.pendingTie = p; return; }
+  beginRope(p, e.clientX, e.clientY);
+});
+document.addEventListener('pointermove', e => {
+  if (!rope) return;
+  if (!rope.dragging && Math.hypot(e.clientX - rope.downX, e.clientY - rope.downY) > 5) rope.dragging = true;
+  moveRope(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', e => {
+  if (!rope) return;
+  if (rope.pendingTie) return tie(rope.from, rope.pendingTie);
+  const t = starUnder(e.clientX, e.clientY);
+  if (t) return tie(rope.from, pageOf(t.dataset.id));
+  if (!rope.dragging) { rope.clickMode = true; rope.dragging = true; return; } // plain click: rope keeps following until the next click
+  if (rope.clickMode) return;                                                  // click mode: ignore stray releases on empty sky
+  endRope(); setModeText('Tie a knot: press a star and drag to another');      // dragged and let go on empty sky: cancel
+});
+/* Move a star: in Select mode, press a star and drag it to a new place. A press without movement still opens the page. */
+let mover = null, suppressClick = false;
+document.addEventListener('pointerdown', e => {
+  if (mode !== 'select' || e.button > 0) return;
+  const el = e.target.closest('#stars .star'); if (!el) return;
+  const p = pageOf(el.dataset.id);
+  mover = { p, el, x: e.clientX, y: e.clientY, moved: false, ox: p.x, oy: p.y };
+});
+document.addEventListener('pointermove', e => {
+  if (!mover) return;
+  if (!mover.moved) {
+    if (Math.hypot(e.clientX - mover.x, e.clientY - mover.y) < 5) return;
+    mover.moved = true; hideHover(); hideMenu();
+    mover.el.classList.add('moving'); document.body.classList.add('moving');
+  }
+  const w = toWorld(e.clientX, e.clientY);
+  mover.p.x = Math.max(2, Math.min(98, w.x)); mover.p.y = Math.max(3, Math.min(97, w.y));
+  mover.el.style.left = mover.p.x + '%'; mover.el.style.top = mover.p.y + '%';
+  moveLines(mover.p);
+});
+function endMove(cancel){
+  if (!mover) return;
+  const m = mover; mover = null;
+  if (!m.moved) return;
+  m.el.classList.remove('moving'); document.body.classList.remove('moving');
+  if (cancel) { m.p.x = m.ox; m.p.y = m.oy; m.el.style.left = m.p.x + '%'; m.el.style.top = m.p.y + '%'; moveLines(m.p); return; }
+  m.p.updated = 'just now'; suppressClick = true; setTimeout(() => suppressClick = false, 250);
+  if (current === m.p) { const u = document.querySelector('#drawer [data-k=updated]'); if (u) u.textContent = m.p.updated; }
+  toast(`Moved ${m.p.star}`);
+}
+document.addEventListener('pointerup', () => endMove(false));
+document.addEventListener('pointercancel', () => endMove(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mover && mover.moved) endMove(true); }, true);
+// keep a star's knot lines and its line to Your Brain attached while it moves
+function moveLines(p){
+  document.querySelectorAll(`#knots line[data-a="${p.id}"]`).forEach(l => {
+    if (l.classList.contains('spoke')) { l.setAttribute('x2', p.x + '%'); l.setAttribute('y2', p.y + '%'); }
+    else { l.setAttribute('x1', p.x + '%'); l.setAttribute('y1', p.y + '%'); }
+  });
+  document.querySelectorAll(`#knots line[data-b="${p.id}"]`).forEach(l => { l.setAttribute('x2', p.x + '%'); l.setAttribute('y2', p.y + '%'); });
+}
+function starClick(p, el){
+  if (suppressClick) return;
+  hideHover();
+  if (mode !== 'knot') openPage(p); // in knot mode the pointer handlers above do the work
+}
+$('#modeCancel').onclick = () => setMode('select');
+
+/* ---------------- create star ---------------- */
+let pendingEl = null;
+function showPending(x, y){ hidePending(); pendingEl = document.createElement('div'); pendingEl.className = 'pending'; pendingEl.style.left = x+'px'; pendingEl.style.top = y+'px'; sky.appendChild(pendingEl); }
+function hidePending(){ pendingEl?.remove(); pendingEl = null; }
+function toWorld(x, y){
+  const w = $('#world'), L = w.offsetLeft, T = w.offsetTop, Ww = w.offsetWidth, Hh = w.offsetHeight;
+  return { x: ((x - L - Ww/2)/zoom + Ww/2)/Ww*100, y: ((y - T - Hh/2)/zoom + Hh/2)/Hh*100 };
+}
+sky.addEventListener('click', e => {
+  if (suppressClick) return;
+  hideHover(); hideMenu();
+  if ($('#drawer').classList.contains('open')) return closePage();
+  if (!$('#panel').classList.contains('hide')) return togglePanel(false);
+  if (mode === 'knot') { if (rope && rope.clickMode) { endRope(); setModeText('Tie a knot: press a star and drag to another'); } return; }
+  // Clicking empty sky does nothing else: new stars come from the New star buttons.
+});
+function newStarRandom(){
+  const w = $('#world').getBoundingClientRect();
+  for (let i = 0; i < 300; i++) {
+    const s = bg[Math.floor(Math.random()*bg.length)], x = s.x*W, y = s.y*H;
+    if (x < w.left + 40 || x > w.right - 40 || y < w.top + 20 || y > w.bottom - 20) continue;
+    const p = toWorld(x, y);
+    if (Math.hypot((p.x - 50)*w.width/100, (p.y - 50)*w.height/100) < 110) continue;
+    if (PAGES.some(q => Math.hypot((q.x - p.x)*w.width/100, (q.y - p.y)*w.height/100) < 70)) continue;
+    return openCreateStar(x, y);
+  }
+  openCreateStar(w.left + w.width*.7, w.top + w.height*.35);
+}
+function openCreateStar(sx, sy){
+  showPending(sx, sy);
+  const pos = toWorld(sx, sy);
+  const m = openModal(KnotUI.createStar(), hidePending);
+  const ctl = KnotUI.wireCreateStar(m, activeTags, {
+    onNewTag: add => openCreateTag(t => add(t)),
+    onCreate: data => {
+      const p = {id:'s'+Date.now(), ...data, x:pos.x, y:pos.y, size:15, updated:'just now', summary:'', lore:'', body:''};
+      PAGES.push(p); closeModal(false); hidePending(); renderAll(); openPage(p); toast(`✦ ${p.star} now shines in your sky`);
+    },
+  });
+  setTimeout(ctl.focus, 30);
+}
+
+/* ---------------- create tag ---------------- */
+function openCreateTag(onDone, onCancel){
+  const m = openModal(KnotUI.createTag(), onCancel);
+  const ctl = KnotUI.wireCreateTag(m, { onCreate: t => { closeModal(false); renderTags(); renderRuler(); toast(`Tag “${t.name}” created`); onDone && onDone(t); } });
+  setTimeout(ctl.focus, 30);
+}
+
+/* ---------------- modal stack ---------------- */
+const stack = [];
+function openModal(html, onCancel){
+  const o = $('#overlay'); stack.forEach(s => s.el.style.display = 'none');
+  const tmp = document.createElement('div'); tmp.innerHTML = html; const el = tmp.firstElementChild;
+  o.appendChild(el); o.classList.add('show'); stack.push({el, onCancel});
+  el.querySelectorAll('[data-a=cancel]').forEach(b => b.onclick = () => closeModal());
+  return el;
+}
+function closeModal(cancelled = true){
+  const s = stack.pop(); if (!s) return; s.el.remove();
+  if (cancelled && s.onCancel) s.onCancel();
+  const top = stack[stack.length - 1]; if (top) top.el.style.display = ''; else $('#overlay').classList.remove('show');
+}
+$('#overlay').addEventListener('mousedown', e => { if (e.target.id === 'overlay') closeModal(); });
+
+/* ---------------- controls ---------------- */
+function toggleTag(id){ activeTags.has(id) ? activeTags.delete(id) : activeTags.add(id); renderTags(); applyFilter(); renderRuler(); }
+$('#tagRows').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (b) toggleTag(b.dataset.tag); });
+$('#clearTags').onclick = () => { activeTags.clear(); renderTags(); applyFilter(); renderRuler(); };
+$('#matchSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; matchAll = b.dataset.m === 'all'; $('#matchSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); applyFilter(); });
+$('#starList').addEventListener('click', e => { const r = e.target.closest('.srow'); if (r) openPage(pageOf(r.dataset.id)); });
+$('#starList').addEventListener('mouseover', e => { const r = e.target.closest('.srow'); highlight(r ? r.dataset.id : null); document.querySelectorAll('#stars .star').forEach(s => s.classList.toggle('sel', (r && s.dataset.id === r.dataset.id) || (current && s.dataset.id === current.id))); });
+$('#starList').addEventListener('mouseleave', () => { highlight(null); markSel(); });
+function togglePanel(force){
+  const open = force ?? $('#panel').classList.contains('hide');
+  $('#panel').classList.toggle('hide', !open); $('#filterBtn').classList.toggle('on', open);
+  document.body.classList.toggle('panel-open', open); hideHover();
+}
+$('#newStarTop').onclick = newStarRandom;
+$('#search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); applyFilter(); });
+function setZoom(z){ zoom = Math.max(.6, Math.min(1.8, z)); $('#world').style.transform = `scale(${zoom})`; hideHover(); }
+$('#toolbox').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode) setMode(b.dataset.mode);
+  const a = b.dataset.act;
+  if (a === 'newstar') newStarRandom();
+  if (a === 'zoomin') setZoom(zoom + .15);
+  if (a === 'zoomout') setZoom(zoom - .15);
+  if (a === 'fit') setZoom(1);
+  if (a === 'filter') togglePanel();
+});
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); return; }
+  if (e.key === 'Escape') { if (stack.length) closeModal(); else if (mode === 'knot') setMode('select'); else closePage(); hideMenu(); hideHover(); return; }
+  if (e.target.closest('input,textarea,[contenteditable=true],.track') || stack.length) return;
+  const k = e.key.toLowerCase();
+  if (k === 'n') newStarRandom(); else if (k === 'k') setMode('knot'); else if (k === 'v') setMode('select'); else if (k === 'f') togglePanel();
+  else if (k === '+' || k === '=') setZoom(zoom + .15); else if (k === '-') setZoom(zoom - .15); else if (k === '0') setZoom(1);
+});
+/* ---------------- settings: sky background ---------------- */
+let bg_ = KnotBg.apply(sky, KnotBg.get().id);
+function openSettings(){
+  const m = openModal(`<div class="modal" style="width:min(560px,100%)">
+    <div class="mhead"><div style="flex:1"><h3>Settings</h3><p class="lead">Background</p></div><button class="bare sm" data-a="cancel" aria-label="Close">${ic('close')}</button></div>
+    <div class="bggrid">${BACKGROUNDS.map(b => `<button class="bgopt ${b.id === bg_.id ? 'on' : ''}" data-bg="${b.id}" title="${esc(b.note)}"><span class="th" style="background:${b.css};background-color:#000"></span>${esc(b.name)}</button>`).join('')}</div>
+    <div class="foot"><button class="btn primary" data-a="cancel">Done</button></div>
+  </div>`);
+  m.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => {
+    bg_ = KnotBg.apply(sky, b.dataset.bg); KnotBg.set(bg_.id);
+    m.querySelectorAll('[data-bg]').forEach(x => x.classList.toggle('on', x === b));
+  });
+}
+$('#settingsBtn').onclick = openSettings;
+renderAll();
+</script>
+</body>
+</html>

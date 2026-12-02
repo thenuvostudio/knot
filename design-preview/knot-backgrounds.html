@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knot Backgrounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<link rel="stylesheet" href="knot-showcase.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-backgrounds.js"></script>
+<style>
+  body{background:#05050a}
+  .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;margin-top:22px}
+  .card{display:flex;flex-direction:column;gap:12px}
+  .scene{position:relative;aspect-ratio:16/10;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge),0 20px 50px rgba(0,0,0,.4);background-color:#000}
+  .scene.cur{box-shadow:0 0 0 2px #fff,0 20px 50px rgba(0,0,0,.5)}
+  .scene canvas{position:absolute;inset:0;width:100%;height:100%}
+  .scene .star{position:absolute}
+  .scene .star .label{font-size:11px}
+  .scene .sun{position:absolute;left:50%;top:46%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 44% 40%,#fff 0 9%,#fff1c9 20%,#ffc56e 40%,#ff8a45 62%,#e2572e 78%,rgba(226,87,46,0) 80%);box-shadow:0 0 28px 8px rgba(255,150,70,.35)}
+  .scene .bn{position:absolute;left:50%;top:calc(46% + 32px);transform:translateX(-50%);font:700 13px var(--serif);white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .scene svg line{stroke:rgba(190,215,255,.38);stroke-width:1}
+  .meta{display:flex;align-items:center;gap:12px}
+  .meta div{flex:1;min-width:0}
+  .meta b{display:block;font:700 16px var(--serif)}
+  .meta span{font-size:13px;color:var(--fg-2)}
+  .meta .btn{height:34px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" style="max-width:1240px">
+  <div class="hd">
+    <div><h1>Backgrounds</h1><p>Eight cosmos backgrounds for the sky. Pick one here or in Settings, and the dashboard uses it.</p></div>
+    <div class="sp"></div>
+    <nav class="nav"><a class="chip" href="knot-toolbox.html">Toolbox</a><a class="chip" href="knot-dialog.html">Dialogs</a><a class="chip" href="knot-drawer.html">Drawer</a><a class="chip" href="knot-page.html">Page</a><a class="chip" href="knot-fonts.html">Fonts</a><a class="chip on" href="knot-backgrounds.html">Backgrounds</a><a class="chip" href="knot-dashboard.html">Dashboard</a></nav>
+  </div>
+  <div class="bgs" id="bgs"></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ids = ['sirius','rigel','capella','betelgeuse'], pos = [[24,26],[78,30],[70,76],[22,72]];
+  const scene = () => `<svg><line x1="24%" y1="26%" x2="70%" y2="76%"/><line x1="78%" y1="30%" x2="70%" y2="76%"/></svg>`
+    + ids.map((id, i) => { const p = pageOf(id); return `<div class="star" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--c:${colorOf(p)};--s:${p.size - 3}px"><div class="core"></div><div class="label">${esc(p.star)}</div></div>`; }).join('')
+    + `<div class="sun"></div><div class="bn">Your Brain</div>`;
+  function render(){
+    const cur = KnotBg.get().id;
+    $('#bgs').innerHTML = BACKGROUNDS.map(b => `<div class="card">
+      <div class="scene ${b.id === cur ? 'cur' : ''}" style="background:${b.css};background-color:#000"><canvas data-seed="${b.id}"></canvas>${scene()}</div>
+      <div class="meta"><div><b>${esc(b.name)}</b><span>${esc(b.note)}</span></div>
+        ${b.id === cur ? `<button class="btn primary" disabled>${ic('check')}In use</button>` : `<button class="btn" data-use="${b.id}">Use this background</button>`}</div>
+    </div>`).join('');
+    document.querySelectorAll('.scene canvas').forEach(drawStars);
+    document.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { KnotBg.set(b.dataset.use); render(); });
+  }
+  // the same still starfield the dashboard draws, seeded so each card looks stable
+  function drawStars(cv){
+    const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, cx = cv.getContext('2d');
+    cv.width = r.width * d; cv.height = r.height * d; cx.scale(d, d);
+    let seed = [...cv.dataset.seed].reduce((a, c) => a + c.charCodeAt(0), 7);
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const tints = ['#ffffff','#ffffff','#dbe5ff','#fff1d6','#ffd9cf','#cfe9ff'];
+    for (let i = 0; i < 160; i++) {
+      const big = rnd() < .07, x = rnd() * r.width, y = rnd() * r.height, rad = big ? 1 + rnd() : .3 + rnd() * .8, a = .3 + rnd() * .6;
+      cx.globalAlpha = a; cx.fillStyle = tints[i % tints.length]; cx.beginPath(); cx.arc(x, y, rad, 0, 6.283); cx.fill();
+    }
+  }
+  render();
+  addEventListener('resize', () => document.querySelectorAll('.scene canvas').forEach(drawStars));
+});
+</script>
+</body>
+</html>

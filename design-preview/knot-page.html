@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Knot Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="knot.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-backgrounds.js"></script>
+<script src="knot-editor.js"></script>
+<script src="knot-ui.js"></script>
+<style>
+  html,body{height:100%;overflow:hidden}
+  #bg{position:fixed;inset:0;z-index:0}
+  .app{position:relative;z-index:1;display:grid;grid-template-rows:56px 1fr;height:100%}
+  .bar{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(8,8,16,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .bar .crumb{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--fg-3);min-width:0}
+  .bar .crumb b{color:var(--fg-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .crumb svg.i{width:13px;height:13px;opacity:.6}
+  .bar .sp{flex:1}
+  .bar .chip{height:32px;font-size:13px;text-decoration:none}
+  .cols{display:grid;grid-template-columns:250px minmax(0,1fr) 250px;min-height:0}
+  /* left: star list */
+  .side{display:flex;flex-direction:column;gap:10px;padding:14px 10px;border-right:1px solid rgba(255,255,255,.07);background:rgba(8,8,16,.28);min-height:0}
+  .side .search{width:auto;height:34px}
+  .side .sect{padding:4px 8px 0}
+  .slist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:1px}
+  .srow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;cursor:pointer;color:var(--fg-2)}
+  .srow:hover{background:rgba(255,255,255,.07);color:#fff}
+  .srow.on{background:rgba(255,255,255,.12);color:#fff}
+  .srow i{width:9px;height:9px;flex:none;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,var(--c) 65%);box-shadow:0 0 8px var(--c)}
+  .srow div{min-width:0;display:flex;flex-direction:column}
+  .srow b{font-size:14px;font-weight:700}
+  .srow span{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* centre: the page */
+  .main{overflow:auto;min-height:0}
+  .cover{position:relative;height:170px;background:radial-gradient(120% 140% at 30% 0%,color-mix(in srgb,var(--c) 45%,transparent),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--c) 18%,transparent),transparent)}
+  .cover::after{content:"";position:absolute;inset:0;opacity:.7;background-image:radial-gradient(1px 1px at 12% 30%,#fff,transparent),radial-gradient(1px 1px at 38% 62%,#fff,transparent),radial-gradient(1.4px 1.4px at 66% 24%,#fff,transparent),radial-gradient(1px 1px at 84% 56%,#fff,transparent),radial-gradient(1px 1px at 52% 84%,#dbe5ff,transparent)}
+  .doc{max-width:760px;margin:0 auto;padding:0 40px 120px}
+  .doc .orb{width:78px;height:78px;margin-top:-46px;position:relative;z-index:1}
+  .doc .sname{display:block;width:100%;margin:14px 0 0 -6px;padding:2px 6px;border:1px solid transparent;border-radius:10px;background:none;outline:none;color:#fff;font:800 38px/1.2 var(--serif)}
+  .doc .sname:hover{border-color:var(--edge)}
+  .doc .sname:focus{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.04)}
+  .doc .supd{font-size:12px;color:var(--fg-3);margin:2px 0 4px}
+  .doc .stitle{display:block;width:100%;margin-left:-6px;padding:2px 6px;border:1px solid transparent;border-radius:8px;background:none;outline:none;color:var(--fg-2);font:500 17px var(--sans)}
+  .doc .stitle:hover{border-color:var(--edge)}
+  .doc .stitle:focus{border-color:rgba(255,255,255,.4)}
+  .props{margin:18px 0 6px;display:flex;flex-direction:column}
+  .prop{display:flex;align-items:center;gap:12px;min-height:36px;padding:3px 0}
+  .prop .pk{width:120px;flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-3)}
+  .prop .pk svg.i{width:15px;height:15px;color:#fff;opacity:.7}
+  .prop .pv{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--fg-2)}
+  .doc .sect2{display:flex;align-items:baseline;gap:10px;margin:22px 0 6px}
+  .doc .sect2 h4{font:700 14px var(--sans);margin:0;color:var(--fg-2)}
+  .doc .ed{margin:0 -14px}
+  .doc hr.sep{border:0;height:1px;background:rgba(255,255,255,.1);margin:22px 0 18px}
+  /* right rail */
+  .rail{overflow:auto;padding:18px 16px;border-left:1px solid rgba(255,255,255,.07);background:rgba(8,8,16,.28);display:flex;flex-direction:column;gap:22px}
+  .rail .sect{margin-bottom:8px}
+  .outline a{display:block;padding:4px 8px;border-radius:8px;color:var(--fg-2);font-size:13px;text-decoration:none;cursor:pointer}
+  .outline a:hover{background:rgba(255,255,255,.07);color:#fff}
+  .outline a.l2{padding-left:18px}
+  .outline a.l3{padding-left:28px;font-size:12px}
+  .empty{font-size:12px;color:var(--fg-3);padding:2px 8px}
+  .backlink{display:block;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--edge);margin-bottom:6px;cursor:pointer}
+  .backlink:hover{background:rgba(255,255,255,.09)}
+  .backlink b{display:flex;align-items:center;gap:7px;font-size:13px}
+  .backlink b i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+  .backlink span{display:block;font-size:12px;color:var(--fg-3);margin-top:3px;line-height:1.45}
+  .tips{font-size:12px;color:var(--fg-3);line-height:1.7}
+  .tips code{font:11px var(--mono);background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;color:var(--fg-2)}
+  #menu{position:fixed;z-index:70;display:none}
+  #menu.show{display:block}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,10px);z-index:80;background:rgba(24,19,35,.95);box-shadow:inset 0 0 0 1px var(--edge),0 10px 30px rgba(0,0,0,.4);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:1180px){ .cols{grid-template-columns:230px minmax(0,1fr)} .rail{display:none} }
+  @media (max-width:760px){ .cols{grid-template-columns:minmax(0,1fr)} .side{display:none} .doc{padding:0 20px 100px} .doc .sname{font-size:30px} .prop .pk{width:96px} }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><span class="name">Knot</span></div>
+    <div class="crumb" id="crumb"></div>
+    <div class="sp"></div>
+    <a class="chip" href="knot-dashboard.html"><i data-ic="star"></i>Back to sky</a>
+  </header>
+  <div class="cols">
+    <aside class="side">
+      <label class="search"><i data-ic="search"></i><input id="find" placeholder="Find a star…"></label>
+      <div class="sect">Stars</div>
+      <div class="slist" id="slist"></div>
+    </aside>
+    <main class="main" id="main"></main>
+    <aside class="rail">
+      <div><div class="sect">Outline</div><div class="outline" id="outline"></div></div>
+      <div><div class="sect">Linked from</div><div id="backlinks"></div></div>
+      <div><div class="sect">Writing tips</div><div class="tips">Type <code>/</code> for blocks · <code>[[</code> to link a star<br><code>#</code> <code>##</code> <code>###</code> headings · <code>-</code> list · <code>1.</code> numbers<br><code>[]</code> to-do · <code>&gt;</code> quote · <code>```</code> code · <code>---</code> divider<br>Select text to format · drag <code>⋮⋮</code> to reorder</div></div>
+    </aside>
+  </div>
+</div>
+<div id="menu"></div>
+<div class="toast" id="toast"></div>
+<script>
+let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2000); }
+let cur = pageOf((location.hash || '').slice(1)) || pageOf('capella'), ed = null, findQ = '';
+KnotBg.apply($('#bg'), KnotBg.get().id);
+
+function showMenu(anchor, html){
+  const m = $('#menu'); m.innerHTML = `<div class="pop">${html}</div>`; m.classList.add('show');
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(12, Math.min(r.left, innerWidth - m.offsetWidth - 12)) + 'px';
+  m.style.top = (r.bottom + 6 + m.offsetHeight > innerHeight ? r.top - 6 - m.offsetHeight : r.bottom + 6) + 'px';
+  return m;
+}
+document.addEventListener('mousedown', e => { if (!e.target.closest('#menu')) $('#menu').classList.remove('show'); });
+
+function renderList(){
+  $('#slist').innerHTML = PAGES.filter(p => !findQ || (p.star + ' ' + p.title).toLowerCase().includes(findQ))
+    .sort((a, b) => a.star.localeCompare(b.star))
+    .map(p => `<div class="srow ${p === cur ? 'on' : ''}" data-id="${p.id}" style="--c:${colorOf(p)}"><i></i><div><b>${esc(p.star)}</b><span>${esc(p.title)}</span></div></div>`).join('');
+}
+function renderRail(){
+  const heads = KnotUI.blocksOf(cur).filter(b => /^h[123]$/.test(b.type));
+  const tmp = document.createElement('div');
+  $('#outline').innerHTML = heads.length ? heads.map(b => { tmp.innerHTML = b.html; return `<a class="l${b.type[1]}" data-b="${b.id}">${esc(tmp.textContent || 'Untitled')}</a>`; }).join('') : '<div class="empty">Add a heading to build an outline.</div>';
+  const back = PAGES.filter(p => p !== cur && KnotUI.blocksOf(p).some(b => b.html.includes(`data-star="${cur.id}"`)));
+  $('#backlinks').innerHTML = back.length ? back.map(p => {
+    const b = p.blocks.find(x => x.html.includes(`data-star="${cur.id}"`)); tmp.innerHTML = b.html;
+    return `<div class="backlink" data-id="${p.id}"><b><i style="--c:${colorOf(p)}"></i>${esc(p.star)}</b><span>${esc(tmp.textContent.slice(0, 90))}</span></div>`;
+  }).join('') : '<div class="empty">No pages link here yet. Type [[ in another page to link this star.</div>';
+}
+function openStar(p){
+  cur = p; history.replaceState(null, '', '#' + p.id);
+  $('#crumb').innerHTML = `Your Brain ${ic('chevron')} <b>${esc(p.star)}</b>`;
+  const main = $('#main'); main.style.setProperty('--c', colorOf(p)); main.scrollTop = 0;
+  const k = knotsOf(p.id);
+  main.innerHTML = `<div class="cover"></div><div class="doc">
+    <div class="orb"></div>
+    <input class="sname" value="${esc(p.star)}" aria-label="Star name">
+    <div class="supd">Updated <span id="upd">${esc(p.updated)}</span></div>
+    <input class="stitle" value="${esc(p.title)}" placeholder="Page title" aria-label="Page title">
+    <div class="props">
+      <div class="prop"><div class="pk">${ic('tag')}Tags</div><div class="pv">${p.tags.map(id => gTag(tagOf(id), {rm: true})).join('')}<button class="gtag add" data-a="addtag">+ Add tag</button></div></div>
+      <div class="prop"><div class="pk">${ic('knot')}Knots</div><div class="pv">${k.map(id => { const q = pageOf(id); return `<button class="knotchip" data-go="${id}" style="--c:${colorOf(q)}"><i></i>${esc(q.star)}</button>`; }).join('') || '<span style="color:var(--fg-3)">None yet. Link a star with [[ to tie one.</span>'}</div></div>
+      <div class="prop"><div class="pk">${ic('spectrum')}Class</div><div class="pv">${esc(p.spectral)} · ${CLASS[p.cls].name}</div></div>
+      <div class="prop"><div class="pk">${ic('orbit')}Constellation</div><div class="pv">${esc(p.constellation)}</div></div>
+      <div class="prop"><div class="pk">${ic('ruler')}Distance</div><div class="pv">${esc(p.distance)}</div></div>
+    </div>
+    <div class="sect2"><h4>Background</h4></div>
+    <div class="ed lore" contenteditable="true" data-f="lore" data-ph="Why did you give it this name?">${esc(p.lore)}</div>
+    <div class="sect2"><h4>Summary</h4></div>
+    <div class="ed sum" contenteditable="true" data-f="summary" data-ph="One or two lines people see on hover">${esc(p.summary)}</div>
+    <hr class="sep">
+    <div id="editor"></div>
+  </div>`;
+  hydrateIcons(main);
+  const touch = () => { p.updated = 'just now'; $('#upd').textContent = p.updated; };
+  main.querySelector('.sname').oninput = e => { p.star = e.target.value || 'Unnamed'; touch(); renderList(); $('#crumb b').textContent = p.star; };
+  main.querySelector('.stitle').oninput = e => { p.title = e.target.value; touch(); renderList(); };
+  main.querySelectorAll('[data-f]').forEach(el => el.oninput = () => { p[el.dataset.f] = el.textContent; touch(); });
+  main.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { p.tags = p.tags.filter(t => t !== b.dataset.rm); touch(); openStar(p); });
+  main.querySelector('[data-a=addtag]').onclick = e => {
+    const free = TAGS.filter(t => !p.tags.includes(t.id));
+    const m = showMenu(e.currentTarget, free.map(t => `<button class="it" data-t="${t.id}">${gTag(t)}</button>`).join('') || '<div class="hint">All tags are already on this star.</div>');
+    m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { p.tags.push(b.dataset.t); touch(); $('#menu').classList.remove('show'); openStar(p); });
+  };
+  main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openStar(pageOf(b.dataset.go)));
+  if (ed) ed.destroy();
+  ed = KnotEditor($('#editor'), {
+    blocks: KnotUI.blocksOf(p),
+    stars: () => PAGES.filter(q => q !== p).map(q => ({ id: q.id, star: q.star, title: q.title, color: colorOf(q) })),
+    onChange: bs => { p.blocks = bs; touch(); renderRail(); },
+    onOpenStar: id => openStar(pageOf(id)),
+    onLink: id => { if (!LINKS.some(l => l.includes(p.id) && l.includes(id))) { LINKS.push([p.id, id]); toast(`Linked ${pageOf(id).star} · knot tied`); } },
+  });
+  renderList(); renderRail();
+}
+$('#slist').addEventListener('click', e => { const r = e.target.closest('.srow'); if (r) openStar(pageOf(r.dataset.id)); });
+$('#backlinks').addEventListener('click', e => { const r = e.target.closest('.backlink'); if (r) openStar(pageOf(r.dataset.id)); });
+$('#outline').addEventListener('click', e => { const a = e.target.closest('[data-b]'); if (!a) return; document.querySelector(`.kb[data-id="${a.dataset.b}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('#find').addEventListener('input', e => { findQ = e.target.value.trim().toLowerCase(); renderList(); });
+// a sample backlink so "Linked from" has something to show: Rigel's notes link to Capella
+(() => { const r = pageOf('rigel'); const bs = KnotUI.blocksOf(r); bs.push({ id: kbId(), type: 'p', html: 'Design notes live in <a class="wikilink" contenteditable="false" data-star="capella" style="--c:' + colorOf(pageOf('capella')) + '">Capella</a>&nbsp;' }); })();
+document.addEventListener('DOMContentLoaded', () => openStar(cur));
+</script>
+</body>
+</html>

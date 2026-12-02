@@ -1,0 +1,196 @@
+/* Knot app layout: sky, world, brain, filter panel, hover, toast, knot rope, moving stars.
+   Ported from design-preview/knot-dashboard.html. Shared components live in knot.css. */
+  html,body,#root{overflow:hidden;height:100%}
+  #sky{position:fixed;inset:0;overflow:hidden}
+  #starfield{position:absolute;inset:0}
+  #world{position:absolute;top:60px;bottom:128px;left:70px;right:20px;transform-origin:50% 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:901px){ .app.panel-open #world{left:340px} }
+  #knots{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  #knots .spoke{stroke:rgba(255,214,160,.10);stroke-width:1;stroke-dasharray:2 7}
+  #knots .knot{stroke:rgba(190,215,255,.38);stroke-width:1.2}
+  #knots .hl{stroke:rgba(255,255,255,.9);stroke-width:1.6}
+  #knots .spoke.hl{stroke:rgba(255,214,160,.55)}
+  #knots .dim{opacity:.12}
+
+  .brain{position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+  .brain .glow{position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,120,.28),transparent 65%);animation:bglow 6s ease-in-out infinite}
+  .brain .ring{position:absolute;inset:-7px;border-radius:50%;border:1px dashed rgba(255,220,180,.35);animation:spin 60s linear infinite}
+  .brain .ring.r2{inset:-13px;border-style:solid;border-color:rgba(255,255,255,.07);animation-duration:90s}
+  .brain .sun{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 44% 40%,#fff 0 9%,#fff1c9 20%,#ffc56e 40%,#ff8a45 62%,#e2572e 78%,rgba(226,87,46,0) 80%);
+    box-shadow:0 0 24px 7px rgba(255,150,70,.35),0 0 64px 24px rgba(255,120,60,.14);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+  .brain:hover .sun{transform:scale(1.05)}
+  @keyframes bglow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+  .pending{position:absolute;width:30px;height:30px;border-radius:50%;border:1.5px dashed #fff;transform:translate(-50%,-50%);animation:spin 5s linear infinite;pointer-events:none;z-index:3;box-shadow:0 0 18px rgba(255,255,255,.35)}
+
+  /* filter panel, opened from the toolbox */
+  .panel{position:fixed;left:68px;top:84px;bottom:160px;width:256px;z-index:15;display:flex;flex-direction:column;gap:14px;padding:16px 14px;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  .panel.hide{transform:translateX(-24px);opacity:0;pointer-events:none}
+  .tagrows{display:flex;flex-direction:column;gap:6px}
+  .tagrows .gtag{width:100%;height:32px;justify-content:flex-start;cursor:pointer}
+  .tagrows .gtag .n{margin-left:auto}
+  .starlist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px;padding:0 6px}
+  .srow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;transition:background .15s,opacity .2s}
+  .srow:hover{background:rgba(255,255,255,.1)}
+  .srow.dim{opacity:.35}
+  .srow i.o{width:10px;height:10px;border-radius:50%;flex:none;background:radial-gradient(circle,#fff 0 25%,var(--c) 65%);box-shadow:0 0 8px var(--c)}
+  .srow b{font-family:var(--serif);font-size:14px}
+  .srow span{font-size:12px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow div{min-width:0;display:flex;flex-direction:column}
+
+  #hover{position:fixed;z-index:30;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .14s,transform .14s}
+  #hover.show{opacity:1;pointer-events:auto;transform:none}
+  #menu{position:fixed;z-index:70;display:none}
+  #menu.show{display:block}
+  .toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,10px);z-index:80;background:rgba(24,19,35,.95);box-shadow:inset 0 0 0 1px var(--edge),0 10px 30px rgba(0,0,0,.4);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .rope{position:fixed;inset:0;width:100%;height:100%;z-index:13;pointer-events:none;display:none;overflow:visible}
+  .rope.show{display:block}
+  .rope line{stroke:rgba(255,255,255,.85);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:6 6;animation:march .6s linear infinite;filter:drop-shadow(0 0 4px rgba(255,255,255,.5))}
+  .rope.snap line{stroke:#fff;stroke-width:2;stroke-dasharray:none;animation:none;filter:drop-shadow(0 0 8px rgba(255,255,255,.9))}
+  @keyframes march{to{stroke-dashoffset:-12}}
+  body.knotting #sky{cursor:crosshair}
+  body.knotting .star{touch-action:none}
+  .star{touch-action:none}
+  body.moving,body.moving *{cursor:grabbing !important}
+  .star.moving .core{transform:scale(1.5);filter:brightness(1.3)}
+  .star.moving::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.85)}
+  .star.moving .label{opacity:.9}
+  .star.target .core{transform:scale(1.6);filter:brightness(1.4)}
+  .star.target::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.6)}
+  .modeflag{position:fixed;top:62px;right:20px;z-index:17;display:none;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(24,19,35,.85);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px}
+  .modeflag.show{display:flex}
+  .modeflag .btn{height:28px;padding:0 12px;font-size:12px}
+
+  @media (max-width:900px){ .search{width:auto;flex:1} .top .grow{display:none} .panel{left:62px;right:12px;width:auto} }
+  @media (max-width:640px){
+    .top{padding:0 12px;gap:4px}
+    .search{min-width:0;padding:0 12px}
+    .top .bare{width:34px}
+    .toolbox{left:6px;gap:2px}
+    #world{left:58px;right:44px;bottom:120px}
+    .brain{width:34px;height:34px}
+    .hcard{width:min(320px,calc(100vw - 24px))}
+    .drawer .dbody{padding:10px 18px 40px}
+  }
+
+/* ---------- BlockNote editor, themed to the night sky ---------- */
+.knot-editor{margin:0 -14px 0 -54px}
+.knot-editor .bn-container,.knot-editor.bn-container{--bn-colors-editor-background:transparent;--bn-colors-editor-text:rgba(255,255,255,.9);
+  --bn-colors-menu-background:rgba(24,19,35,.97);--bn-colors-menu-text:#fff;--bn-colors-tooltip-background:#1c1628;--bn-colors-tooltip-text:#fff;
+  --bn-colors-hovered-background:rgba(255,255,255,.1);--bn-colors-selected-background:rgba(255,255,255,.16);--bn-colors-disabled-background:transparent;
+  --bn-colors-side-menu:rgba(255,255,255,.45);--bn-colors-border:rgba(255,255,255,.12);--bn-colors-shadow:rgba(0,0,0,.5);
+  --bn-font-family:var(--serif);--bn-border-radius:12px}
+.knot-editor .bn-editor{background:transparent;padding-inline:54px 14px;font-size:16px;line-height:1.7}
+.knot-editor .bn-inline-content{font-family:var(--serif)}
+.knot-editor [data-content-type=heading] .bn-inline-content{font-weight:800}
+.knot-editor .bn-block-content[data-content-type=codeBlock]{background:rgba(0,0,0,.35);border-radius:10px}
+.wikilink{display:inline-flex;align-items:center;gap:6px;padding:0 9px 0 7px;margin:0 1px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:.9em;line-height:1.55;cursor:pointer;user-select:none}
+.wikilink::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff)}
+.wikilink:hover{background:rgba(255,255,255,.22)}
+.drawer.full .knot-editor{margin-left:-54px}
+.knot-editor .bn-block-content[data-content-type=heading][data-level="1"]{--level:1.7em}
+.knot-editor .bn-block-content[data-content-type=heading][data-level="2"]{--level:1.35em}
+.knot-editor .bn-block-content[data-content-type=heading][data-level="3"]{--level:1.12em}
+.knot-editor .bn-block-content[data-content-type=heading]{margin-top:.4em}
+
+/* sky labels: page title on top, star name beneath; long titles are cut with an ellipsis */
+.star .label span,.star .label small{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.dhero .stitle{margin-top:4px}
+.dhero textarea.sname{display:block;width:100%;resize:none;overflow:hidden;text-align:center;font:800 26px/1.25 var(--serif);color:#fff;background:none;border:1px solid transparent;border-radius:10px;outline:none;padding:2px 8px}
+.dhero textarea.sname:hover{border-color:var(--edge)}
+.dhero textarea.sname:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.06)}
+.dhero textarea.sname::placeholder{color:var(--fg-3)}
+
+/* settings rows + switch */
+.setsec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);font-weight:700;margin:18px 0 0}
+.setrows{display:flex;flex-direction:column;margin-top:10px;border-radius:16px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--edge);padding:2px 16px}
+.setrow{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0}
+.setrow .tx{flex:1;min-width:0}
+.setrow .tx b{display:block;font-size:14px;font-weight:600}
+.setrow .tx span{display:block;font-size:12px;color:var(--fg-3);margin-top:2px}
+.switch{position:relative;width:44px;height:26px;flex:none;border:0;border-radius:999px;background:rgba(255,255,255,.18);box-shadow:var(--hi);transition:background .2s;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.3,1.3,.5,1)}
+.switch[aria-checked=true]{background:rgba(255,255,255,.85)}
+.switch[aria-checked=true]::after{transform:translateX(18px);background:#2b2622}
+.switch:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
+.bggrid{margin-top:10px}
+/* star names off: hide the star name under titles in the sky and in the star list */
+.app.no-star-names .star .label small,.app.no-star-names .srow span{display:none}
+.setrow+.setrow{border-top:1px solid rgba(255,255,255,.07)}
+
+/* ---------- centre body: sun, planets, photo, clock ---------- */
+.brain .body{position:absolute;inset:0;border-radius:50%;transition:transform .4s cubic-bezier(.3,1.4,.5,1);box-shadow:0 0 18px 5px var(--g,rgba(255,150,70,.4)),0 0 48px 18px color-mix(in srgb,var(--g,rgba(255,120,60,.2)) 40%,transparent)}
+.brain:hover .body{transform:scale(1.08)}
+.brain .sun{display:none}
+.body.p-sun{box-shadow:0 0 22px 6px rgba(255,150,70,.4),0 0 56px 22px rgba(255,120,60,.14)}
+.body.p-saturn{overflow:visible}
+.body.p-saturn::after{content:"";position:absolute;left:-42%;right:-42%;top:38%;bottom:38%;border-radius:50%;border:3px solid rgba(235,215,165,.75);border-top-color:rgba(235,215,165,.25);transform:rotate(-18deg);pointer-events:none}
+.body.photo{background-size:cover;background-position:center;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.25)}
+.brain.c-photo .glow{background:radial-gradient(circle,rgba(255,255,255,.18),transparent 65%)}
+.body.clock{left:50%;right:auto;width:auto;min-width:64px;transform:translateX(-50%);border-radius:999px;padding:0 10px;display:flex;align-items:center;justify-content:center;
+  background:rgba(14,12,24,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 0 18px 4px rgba(140,180,255,.25)}
+.brain:hover .body.clock{transform:translateX(-50%) scale(1.06)}
+.brain.c-clock .ring,.brain.c-clock .glow{display:none}
+.clock-face{display:flex;align-items:center;gap:5px;font:700 14px/1 var(--sans);letter-spacing:.04em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock-face i{width:5px;height:5px;border-radius:50%;background:#9cc4ff;box-shadow:0 0 6px #9cc4ff;transition:opacity .2s}
+/* settings: centre picker */
+.centergrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.ctropt{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;color:var(--fg-2);font-size:12px}
+.ctropt .cth{position:relative;width:100%;aspect-ratio:1;border-radius:14px;display:grid;place-items:center;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .15s}
+.ctropt .cth .body{position:relative;inset:auto;width:34px;height:34px;border-radius:50%;box-shadow:0 0 12px 3px var(--g,rgba(255,150,70,.4))}
+.ctropt .cth .body.clock{width:auto;height:26px;min-width:54px;transform:none;left:auto}
+.ctropt .cth .body.clock .clock-face{font-size:11px}
+.ctropt .addph{font-size:22px;color:var(--fg-3)}
+.ctropt.on{color:#fff;font-weight:600}
+.ctropt.on .cth{box-shadow:0 0 0 2px #fff}
+@media (max-width:520px){ .centergrid{grid-template-columns:repeat(4,1fr)} }
+
+/* knots to Your Brain, and Your Brain as a knot target while the knot tool is on */
+#knots .knot.tobrain{stroke:rgba(255,214,160,.32);stroke-width:1.2}
+#knots .knot.tobrain.hl{stroke:rgba(255,226,180,.95);stroke-width:1.6}
+.brain.tieable{pointer-events:auto;cursor:crosshair}
+.brain.target .body,.brain.from .body{transform:scale(1.35)}
+.brain.target::before,.brain.from::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.6)}
+.brain.c-clock.target::before,.brain.c-clock.from::before{display:none}
+.hcard .facts div:last-child:nth-child(odd){grid-column:1/-1}
+
+/* knot chips in the drawer: open the star, or untie with × */
+.knotchip{padding:0 4px 0 0}
+.knotchip .go{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 4px 0 8px;border:0;background:none;color:inherit;font:inherit}
+.knotchip .x{border:0;background:none;color:inherit;opacity:.5;font-size:15px;line-height:1;padding:0 6px}
+.knotchip .x:hover{opacity:1}
+.knotchip.brainchip{padding-left:8px;gap:7px;--c:#ffb35c}
+
+/* hover dialog: linked page names under Knots */
+.hcard .facts .kn{grid-column:1/-1}
+.hcard .knlist{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.hcard .kname{display:inline-flex;align-items:center;gap:6px;font-size:12px;max-width:100%;min-width:0}
+.hcard .kname::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--c,#ffb35c);box-shadow:0 0 6px var(--c,#ffb35c)}
+.hcard .kname.brain-k{--c:#ffb35c;color:var(--fg-2)}
+
+/* ---------- first launch: choose a folder ---------- */
+.vault-setup{position:fixed;inset:0;display:grid;place-items:center;padding:20px}
+.vs-card{width:min(520px,100%);text-align:center;padding:40px 34px 34px;border-radius:24px;background:rgba(20,16,30,.62);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--hi),inset 0 0 0 1px var(--edge),0 30px 80px rgba(0,0,0,.5)}
+.vs-orb{width:54px;height:54px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 44% 40%,#fff 0 9%,#fff1c9 20%,#ffc56e 40%,#ff8a45 62%,#e2572e 78%,rgba(226,87,46,0) 80%);box-shadow:0 0 28px 8px rgba(255,150,70,.35)}
+.vs-card h1{font:800 24px/1.3 var(--serif);margin:0 0 10px}
+.vs-card p{color:var(--fg-2);font-size:15px;line-height:1.6;margin:0 0 10px}
+.vs-card .vs-small{font-size:12.5px;color:var(--fg-3);margin-bottom:22px}
+.vs-card .cta:disabled{opacity:.6}
+/* settings: pages folder */
+.folderrow{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px 10px 14px;border-radius:14px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--edge)}
+.folderrow code{flex:1;min-width:0;font:12px var(--mono);color:var(--fg-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.folderrow .btn{height:30px;font-size:12px;padding:0 12px}
+.vs-stars{position:absolute;inset:0;pointer-events:none}
+.vs-card{position:relative}
+.vs-planet{position:relative;width:54px;height:54px;margin:0 auto 18px;animation:vsIn .6s ease}
+.vs-planet .body{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 22px 6px var(--g,rgba(255,150,70,.4))}
+@keyframes vsIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.vs-btn{border:0;border-radius:999px;padding:12px 24px;background:#000;color:#fff;font-size:15px;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 6px 20px rgba(0,0,0,.4);transition:transform .15s,box-shadow .15s}
+.vs-btn:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.5)}
+.vs-btn:disabled{opacity:.6;transform:none}
+
+/* stars glide when the layout moves them (not while you drag) */
+.star:not(.moving){transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1)}
+#knots line{transition:x1 .5s cubic-bezier(.2,.8,.2,1),y1 .5s cubic-bezier(.2,.8,.2,1),x2 .5s cubic-bezier(.2,.8,.2,1),y2 .5s cubic-bezier(.2,.8,.2,1)}
+#knots.dragging line{transition:none}

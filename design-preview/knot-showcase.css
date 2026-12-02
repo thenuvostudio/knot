@@ -1,0 +1,24 @@
+/* Layout for the separate component preview pages (toolbox, dialog, drawer). */
+body{min-height:100%;background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 24px 90px}
+.hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.hd h1{font:700 28px var(--serif);margin:0}
+.hd p{margin:4px 0 0;color:var(--fg-2);font-size:14px}
+.hd .sp{flex:1}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav a{text-decoration:none}
+section{margin-top:36px}
+h2{font:700 20px var(--serif);margin:0 0 4px}
+.sub{font-size:13px;color:var(--fg-2);margin:0 0 16px;max-width:680px;line-height:1.5}
+.stage{position:relative;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge),0 20px 60px rgba(0,0,0,.35);
+  background:radial-gradient(circle at 25% 20%,rgba(34,195,168,.18),transparent 55%),radial-gradient(circle at 80% 80%,rgba(120,70,190,.25),transparent 55%),linear-gradient(135deg,#0d2a2c,#111a3d 55%,#1d1233)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.7;
+  background-image:radial-gradient(1px 1px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 32% 72%,#fff,transparent),radial-gradient(1.5px 1.5px at 58% 18%,#fff,transparent),radial-gradient(1px 1px at 76% 46%,#fff,transparent),radial-gradient(1px 1px at 88% 82%,#fff,transparent),radial-gradient(1.2px 1.2px at 46% 54%,#dbe5ff,transparent),radial-gradient(1px 1px at 22% 90%,#fff,transparent),radial-gradient(1px 1px at 66% 92%,#ffe7c4,transparent)}
+.stage>*{position:relative}
+.pad{padding:26px}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.cap{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);font-weight:700;margin:0 0 10px}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+.specs div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px;color:var(--fg-2);line-height:1.5}
+.specs b{display:block;color:#fff;font-size:13px;margin-bottom:2px}
+.specs code{font:12px var(--mono);color:var(--gold)}

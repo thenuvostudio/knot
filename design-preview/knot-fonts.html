@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knot Fonts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;700&family=DM+Serif+Display&family=EB+Garamond:wght@500;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Serif&family=Libre+Baskerville:wght@400;700&family=Lora:wght@500;700&family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Noto+Serif+TC:wght@500;700&family=Playfair+Display:wght@500;700&family=DM+Sans:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Inter:wght@400;600&family=Manrope:wght@400;600&family=Noto+Sans+TC:wght@400;600&family=Outfit:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600&family=Space+Grotesk:wght@400;600&display=swap">
+<link rel="stylesheet" href="knot.css">
+<link rel="stylesheet" href="knot-showcase.css">
+<script src="knot-icons.js"></script>
+<script src="knot-data.js"></script>
+<script src="knot-editor.js"></script>
+<script src="knot-ui.js"></script>
+<script src="knot-ruler.js"></script>
+<style>
+  .layout{display:grid;grid-template-columns:310px 1fr;gap:24px;align-items:start;margin-top:22px}
+  .controls{position:sticky;top:20px;display:flex;flex-direction:column;gap:18px;padding:18px 16px;max-height:calc(100vh - 40px);overflow:auto}
+  .controls h3{font:700 15px var(--serif);margin:0 0 2px}
+  .controls .hint{font-size:12px;color:var(--fg-3);margin:0 0 8px;line-height:1.45}
+  .opts{display:flex;flex-direction:column;gap:4px}
+  .opt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:12px;padding:8px 12px;color:#fff}
+  .opt:hover{background:rgba(255,255,255,.08)}
+  .opt.on{background:rgba(255,255,255,.92);color:#2b2622}
+  .opt .nm{font-size:17px;line-height:1.2}
+  .opt .tg{font:11px var(--sans);opacity:.55;white-space:nowrap}
+  .opt.sans .nm{font-size:15px}
+  .pairs{display:flex;flex-wrap:wrap;gap:6px}
+  .pairs .chip{height:30px;font-size:12px;padding:0 11px}
+  .css{position:relative;font:12px/1.6 var(--mono);background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px var(--edge);border-radius:12px;padding:12px 12px 12px;white-space:pre-wrap;word-break:break-all;color:#e8e2ff;margin:0}
+  .copy{margin-top:8px}
+
+  .preview{display:flex;flex-direction:column;gap:22px;min-width:0}
+  .pv-top{display:flex;align-items:center;gap:14px;padding:16px 20px}
+  .pv-top .search{flex:1;width:auto}
+  .sky{height:300px}
+  .sky .star{position:absolute}
+  .sky .sun{position:absolute;left:50%;top:46%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 44% 40%,#fff 0 9%,#fff1c9 20%,#ffc56e 40%,#ff8a45 62%,#e2572e 78%,rgba(226,87,46,0) 80%);box-shadow:0 0 36px 10px rgba(255,150,70,.35)}
+  .sky .bn{position:absolute;left:50%;top:calc(46% + 44px);transform:translateX(-50%);font:700 17px var(--serif);text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:nowrap}
+  .two{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+  .drawerbox{height:560px;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge)}
+  .drawerbox .drawer{width:100%}
+  .rstage{height:150px}
+  .rstage .ruler{position:absolute;height:140px}
+  .specimen{padding:22px 24px}
+  .specimen dt{font:11px var(--mono);color:var(--fg-3);margin-top:14px}
+  .specimen dt:first-child{margin-top:0}
+  .specimen dd{margin:3px 0 0}
+  .s-disp{font:700 34px/1.15 var(--serif)}
+  .s-h{font:700 21px var(--serif)}
+  .s-body{font:17px/1.85 var(--serif);color:rgba(255,255,255,.9);max-width:620px}
+  .s-ui{font:14px var(--sans)}
+  .s-meta{font:12px var(--sans);color:var(--fg-2)}
+  .s-zh{font:700 24px var(--serif)}
+  .s-zh2{font:16px/1.8 var(--sans);color:var(--fg-2)}
+  @media (max-width:980px){ .layout{grid-template-columns:1fr} .controls{position:static;max-height:none} .two{grid-template-columns:1fr} }
+</style>
+</head>
+<body class="cosmos">
+<div class="wrap" style="max-width:1240px">
+  <div class="hd">
+    <div><h1>Fonts</h1><p>Choose Knot's two typefaces. The serif is for names and reading, the sans for interface text. Every preview updates as you pick.</p></div>
+    <div class="sp"></div>
+    <nav class="nav"><a class="chip" href="knot-toolbox.html">Toolbox</a><a class="chip" href="knot-dialog.html">Dialogs</a><a class="chip" href="knot-drawer.html">Drawer</a><a class="chip" href="knot-page.html">Page</a><a class="chip on" href="knot-fonts.html">Fonts</a><a class="chip" href="knot-backgrounds.html">Backgrounds</a><a class="chip" href="knot-dashboard.html">Dashboard</a></nav>
+  </div>
+
+  <div class="layout">
+    <aside class="controls gpanel">
+      <div><h3>Pairings</h3><p class="hint">Quick starting points.</p><div class="pairs" id="pairs"></div></div>
+      <div><h3>Names & reading</h3><p class="hint">Star names, the brand, headings, summaries, page text. * Has one weight only, so bold text is simulated.</p><div class="opts" id="serifOpts"></div></div>
+      <div><h3>Interface</h3><p class="hint">Buttons, tags, search, labels, meta text.</p><div class="opts" id="sansOpts"></div></div>
+      <div><h3>CSS</h3><p class="hint">Paste into <code>:root</code> in knot.css. Noto TC fonts stay in the stack as a fallback for Chinese.</p>
+        <pre class="css" id="css"></pre><button class="btn copy" id="copy">${'Copy CSS'}</button></div>
+    </aside>
+
+    <main class="preview" id="preview">
+      <div class="stage pv-top">
+        <div class="brand"><span class="name">Knot</span></div>
+        <label class="search"><i data-ic="search"></i><input placeholder="Search stars, pages, tags…"></label>
+        <button class="bare"><i data-ic="newstar"></i></button><button class="bare gear"><i data-ic="gear"></i></button>
+      </div>
+
+      <div class="stage sky" id="sky"></div>
+
+      <div class="two">
+        <div id="hover"></div>
+        <div class="drawerbox"><aside class="drawer static" id="drawer"></aside></div>
+      </div>
+
+      <div class="stage rstage"><div class="ruler" id="ruler"></div></div>
+
+      <div class="stage specimen">
+        <dl>
+          <dt>Display · serif 34 / 700</dt><dd class="s-disp">Every star is a page.</dd>
+          <dt>Heading · serif 21 / 700</dt><dd class="s-h">Name this star</dd>
+          <dt>Reading · serif 17 / 1.85</dt><dd class="s-body">The sea took the town in a single night, but it left the lighthouse. Ines kept the lamp lit for ships that stopped coming decades ago.</dd>
+          <dt>Interface · sans 14</dt><dd class="s-ui">Filter by tag · Match any · Go to page · Tie a knot</dd>
+          <dt>Meta · sans 12</dt><dd class="s-meta">Updated 5h ago · B8 Ia · Orion · 860 ly</dd>
+          <dt>Chinese · serif / sans</dt><dd class="s-zh">你的大腦 · 每一顆星都是一頁</dd><dd class="s-zh2">按標籤篩選，相關的星星會閃爍。</dd>
+        </dl>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+const SERIFS = [
+  {name:'Manrope', tag:'Current', css:'"Manrope"'},
+  {name:'Noto Serif TC', tag:'Reveal · CJK', css:'"Noto Serif TC"'},
+  {name:'Fraunces', tag:'Soft, warm', css:'"Fraunces"'},
+  {name:'Newsreader', tag:'Editorial', css:'"Newsreader"'},
+  {name:'Cormorant Garamond', tag:'Elegant, light', css:'"Cormorant Garamond"'},
+  {name:'EB Garamond', tag:'Classic book', css:'"EB Garamond"'},
+  {name:'Lora', tag:'Friendly', css:'"Lora"'},
+  {name:'Playfair Display', tag:'High contrast', css:'"Playfair Display"'},
+  {name:'Libre Baskerville', tag:'Sturdy', css:'"Libre Baskerville"'},
+  {name:'DM Serif Display', tag:'Display only*', css:'"DM Serif Display"'},
+  {name:'Instrument Serif', tag:'Display only*', css:'"Instrument Serif"'},
+];
+const SANS = [
+  {name:'Manrope', tag:'Current', css:'"Manrope"'},
+  {name:'System UI', tag:'SF / Segoe', css:'-apple-system,BlinkMacSystemFont,"Segoe UI"'},
+  {name:'Inter', tag:'Neutral', css:'"Inter"'},
+  {name:'DM Sans', tag:'Geometric, soft', css:'"DM Sans"'},
+  {name:'Manrope', tag:'Modern', css:'"Manrope"'},
+  {name:'Plus Jakarta Sans', tag:'Friendly', css:'"Plus Jakarta Sans"'},
+  {name:'Outfit', tag:'Round', css:'"Outfit"'},
+  {name:'IBM Plex Sans', tag:'Technical', css:'"IBM Plex Sans"'},
+  {name:'Space Grotesk', tag:'Quirky', css:'"Space Grotesk"'},
+  {name:'Noto Sans TC', tag:'CJK', css:'"Noto Sans TC"'},
+];
+const PAIRS = [
+  ['Knot (current)','Manrope','Manrope'],
+  ['Reveal','Noto Serif TC','System UI'],
+  ['Storybook','Fraunces','DM Sans'],
+  ['Observatory','Newsreader','Inter'],
+  ['Moonlit','Cormorant Garamond','Manrope'],
+  ['Library','EB Garamond','IBM Plex Sans'],
+  ['Playful','Lora','Outfit'],
+];
+const SERIF_TAIL = ',"Noto Serif TC","Source Han Serif TC","Songti TC",Georgia,serif';
+const SANS_TAIL = ',"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+let pick = { serif:'Manrope', sans:'Manrope' };
+try { const s = JSON.parse(localStorage.getItem('knot-fonts-v2') || 'null'); if (s && s.serif && s.sans) pick = s; } catch (e) {}
+
+const serifStack = n => SERIFS.find(f => f.name === n).css + (n === 'Manrope' ? SANS_TAIL : n === 'Noto Serif TC' ? ',"Source Han Serif TC","Songti TC",Georgia,serif' : SERIF_TAIL);
+const sansStack = n => SANS.find(f => f.name === n).css + (n === 'Noto Sans TC' ? ',"PingFang TC","Microsoft JhengHei",sans-serif' : SANS_TAIL);
+
+function apply(){
+  const root = document.documentElement;
+  root.style.setProperty('--serif', serifStack(pick.serif));
+  root.style.setProperty('--sans', sansStack(pick.sans));
+  $('#serifOpts').querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b.dataset.n === pick.serif));
+  $('#sansOpts').querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b.dataset.n === pick.sans));
+  $('#pairs').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.s === pick.serif && b.dataset.a === pick.sans));
+  $('#css').textContent = `--serif: ${serifStack(pick.serif)};\n--sans: ${sansStack(pick.sans)};`;
+  try { localStorage.setItem('knot-fonts-v2', JSON.stringify(pick)); } catch (e) {}
+  ruler && ruler.render(rulerItems, ruler.index);
+}
+let ruler = null;
+const rulerItems = [{label:'All stars', kind:'folder', color:'#fff'}].concat(TAGS.map(t => ({label:t.name, color:t.color})));
+
+document.addEventListener('DOMContentLoaded', () => {
+  // option lists, each name shown in its own face
+  $('#serifOpts').innerHTML = SERIFS.map(f => `<button class="opt" data-n="${f.name}"><span class="nm" style="font-family:${f.css.replace(/"/g, "'")},serif;font-weight:700">${f.name}</span><span class="tg">${f.tag}</span></button>`).join('');
+  $('#sansOpts').innerHTML = SANS.map(f => `<button class="opt sans" data-n="${f.name}"><span class="nm" style="font-family:${f.css.replace(/"/g, "'")},sans-serif;font-weight:600">${f.name}</span><span class="tg">${f.tag}</span></button>`).join('');
+  $('#pairs').innerHTML = PAIRS.map(([l, s, a]) => `<button class="chip" data-s="${s}" data-a="${a}">${l}</button>`).join('');
+  $('#serifOpts').onclick = e => { const b = e.target.closest('.opt'); if (b) { pick.serif = b.dataset.n; apply(); } };
+  $('#sansOpts').onclick = e => { const b = e.target.closest('.opt'); if (b) { pick.sans = b.dataset.n; apply(); } };
+  $('#pairs').onclick = e => { const b = e.target.closest('.chip'); if (b) { pick = { serif:b.dataset.s, sans:b.dataset.a }; apply(); } };
+  $('#copy').textContent = 'Copy CSS';
+  $('#copy').onclick = async () => {
+    const txt = $('#css').textContent;
+    try { await navigator.clipboard.writeText(txt); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('#css')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+    $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy CSS', 1400);
+  };
+
+  // previews
+  const ids = ['sirius','rigel','capella','betelgeuse'], pos = [[22,26],[78,30],[70,74],[24,72]];
+  $('#sky').innerHTML = ids.map((id, i) => { const p = pageOf(id); return `<div class="star" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--c:${colorOf(p)};--s:${p.size}px"><div class="core"></div><div class="label">${esc(p.star)}<small>${esc(p.title)}</small></div></div>`; }).join('')
+    + `<div class="sun"></div><div class="bn">Your Brain</div>`;
+  $('#hover').innerHTML = KnotUI.hoverCard(pageOf('rigel'));
+  const d = $('#drawer'), p = pageOf('betelgeuse'); d.style.setProperty('--c', colorOf(p)); d.innerHTML = KnotUI.drawer(p);
+  ruler = KnotRuler($('#ruler'));
+  apply();
+  // fonts arrive after first layout; re-measure the ruler once they load
+  if (document.fonts) document.fonts.ready.then(() => ruler.render(rulerItems, ruler.index));
+});
+</script>
+</body>
+</html>
